@@ -55,11 +55,12 @@ export default function AdminLogin({ notice, onSignedIn }) {
       <aside className="adm-login-art" aria-hidden="true">
         <div className="adm-login-art-top">
           <img src="/images/logo 1.png" alt="" width="40" height="40" />
+          <p className="adm-login-art-name">Silicon Mango</p>
         </div>
         <p className="adm-login-wordmark">
-          Silicon
+          10x Better
           <br />
-          Mango
+          10x Cheaper
         </p>
       </aside>
 

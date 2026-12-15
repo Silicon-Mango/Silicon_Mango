@@ -85,11 +85,11 @@ export function StatusPill({ status }) {
   return <span className={`adm-pill adm-pill--${status}`}>{STATUS_LABELS[status] || status}</span>;
 }
 
-/** Status filter: numbered tabs with an underline, like the site's hero tabs. `options`: [{ value, label, count? }]. */
+/** Status filter: tabs with an underline, like the site's hero tabs. `options`: [{ value, label, count? }]. */
 export function StatusFilter({ options, value, onChange, label }) {
   return (
     <div className="adm-filters" role="group" aria-label={label}>
-      {options.map((o, i) => (
+      {options.map((o) => (
         <button
           key={o.value}
           type="button"
@@ -97,9 +97,6 @@ export function StatusFilter({ options, value, onChange, label }) {
           aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
         >
-          <span className="adm-filter-index" aria-hidden="true">
-            {String(i + 1).padStart(2, "0")}
-          </span>
           <span className="adm-filter-label">{o.label}</span>
           {o.count !== undefined && <span className="adm-filter-count">{o.count}</span>}
         </button>

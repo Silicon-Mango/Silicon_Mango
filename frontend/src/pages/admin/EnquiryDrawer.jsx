@@ -84,7 +84,7 @@ export default function EnquiryDrawer({ enquiry, onClose, onChanged, onDeleted, 
     >
       <div className="adm-drawer-panel">
         <header className="adm-drawer-head">
-          <div>
+          <div className="adm-drawer-heading">
             <p className="adm-eyebrow">
               Enquiry · {timeAgo(enquiry.createdAt)} · {formatDateTime(enquiry.createdAt)}
             </p>
@@ -95,26 +95,23 @@ export default function EnquiryDrawer({ enquiry, onClose, onChanged, onDeleted, 
           </div>
           <button
             type="button"
-            className="adm-btn adm-btn--icon"
+            className="adm-btn adm-btn--icon adm-btn--ghost-dark"
             onClick={requestClose}
             aria-label="Close"
           >
             <Icon name="x" />
           </button>
-        </header>
-
-        <div className="adm-drawer-body">
           <div className="adm-quick">
-            <a className="adm-btn adm-btn--secondary" href={`mailto:${enquiry.email}`}>
+            <a className="adm-btn adm-btn--ghost-dark" href={`mailto:${enquiry.email}`}>
               <Icon name="mail" />
               Email
             </a>
-            <a className="adm-btn adm-btn--secondary" href={telHref(enquiry.phone)}>
+            <a className="adm-btn adm-btn--ghost-dark" href={telHref(enquiry.phone)}>
               <Icon name="phone" />
               Call
             </a>
             <a
-              className="adm-btn adm-btn--secondary"
+              className="adm-btn adm-btn--ghost-dark"
               href={whatsAppHref(enquiry.phone)}
               target="_blank"
               rel="noopener noreferrer"
@@ -123,7 +120,9 @@ export default function EnquiryDrawer({ enquiry, onClose, onChanged, onDeleted, 
               WhatsApp
             </a>
           </div>
+        </header>
 
+        <div className="adm-drawer-body">
           <dl className="adm-details">
             <div>
               <dt>Work email</dt>
