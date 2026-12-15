@@ -1,0 +1,22 @@
+# dependencies
+node_modules
+
+# builds
+dist
+dist-ssr
+coverage
+
+# env: .env holds public defaults and is committed; secrets/overrides go in *.local
+.env.local
+.env.*.local
+
+# logs / os / editor
+*.log
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea
+
+# test artefacts
+test-results
+playwright-report

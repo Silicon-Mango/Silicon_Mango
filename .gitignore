@@ -4,3 +4,17 @@ Reference/
 # Plan folder
 plan/
 Plan/
+
+# Dependencies and generated output (anywhere in the repo, incl. frontend/)
+node_modules/
+dist/
+dist-ssr/
+coverage/
+test-results/
+playwright-report/
+*.log
+.DS_Store
+
+# Local env overrides (frontend/.env holds public defaults and is committed)
+.env.local
+.env.*.local
