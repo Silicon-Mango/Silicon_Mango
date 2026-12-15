@@ -1,6 +1,6 @@
 /* Discovery call dialog: dialog ref and close handlers, slot form state and submit
    (useDiscoveryDialog) and the alert's content. */
-import { alertClass, ariaInvalid } from "../hooks/formValidation";
+import { alertClass, ariaInvalid } from "@/lib/formValidation";
 
 export default function DiscoveryCallDialog({ dialog }) {
   const { dialogRef, closeDialog, onClose, onDialogClick, invalid, alert, onSubmit } = dialog;

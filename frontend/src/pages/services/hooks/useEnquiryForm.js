@@ -6,7 +6,8 @@
  *     highlight it and focus "Your Name"
  *   - the service cards' "Enquire Now" buttons ([data-enquire-service]) do the same, pre-select their
  *     service and replace the URL with ?service=<slug>#enquire-form
- *   - submit: same validation and messages as before, then the Email / WhatsApp hand-off links
+ *   - submit: shared with the contact page (components/forms/useEnquirySubmit.js), which sends the
+ *     enquiry to the backend
  *
  * The selected service, aria-invalid flags and the alert are React state. [data-scroll-enquire]
  * clicks are caught with one delegated document listener because the shared SiteHeader renders its
@@ -14,19 +15,8 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { checkFields, emailOk } from "./formValidation";
-
-const SERVICE_SLUGS = {
-  "website-development": "Website Development",
-  "software-development": "Software Development",
-  "workflow-automation": "Workflow Automation",
-  "ai-solutions": "AI Solutions",
-  "hardware-solutions": "Hardware Solutions",
-  "open-source-deployment": "Open Source Software Deployment",
-  multiple: "Multiple / End-to-End Tech",
-};
-// The <select>'s options, in order; the first one is selected by default.
-const SERVICE_OPTIONS = Object.values(SERVICE_SLUGS);
+import { SERVICE_OPTIONS, SERVICE_SLUGS } from "@/components/forms/enquiryOptions";
+import { useEnquirySubmit } from "@/components/forms/useEnquirySubmit";
 
 /** Service named by ?service= (a slug or an option value, any case), or null. */
 function serviceFromQuery(search) {
@@ -38,31 +28,6 @@ function serviceFromQuery(search) {
     SERVICE_OPTIONS.find((option) => option.toLowerCase() === normalized) ||
     null
   );
-}
-
-/**
- * Submit step: builds the hand-off links the visitor uses to send the enquiry.
- * Phase 2: replace with a POST to the FastAPI backend (see README)
- */
-function submitEnquiry({ name, email, phone, org, orgType, service, desc }) {
-  const subject = encodeURIComponent("[Services Enquiry] " + service + " — " + org);
-  const bodyText = [
-    `Name: ${name}`,
-    `Work Email: ${email}`,
-    `Phone / WhatsApp: ${phone}`,
-    `Organization: ${org} (${orgType})`,
-    `Service Interested In: ${service}`,
-    "",
-    "Project Description:",
-    desc || "Not specified",
-  ].join("\n");
-  return {
-    mailtoHref:
-      "mailto:mayur@siliconmango.com?subject=" + subject + "&body=" + encodeURIComponent(bodyText),
-    waHref:
-      "https://wa.me/919503633029?text=" +
-      encodeURIComponent("Hi Silicon Mango, I'm submitting a service enquiry:\n" + bodyText),
-  };
 }
 
 export function useEnquiryForm() {
@@ -77,9 +42,8 @@ export function useEnquiryForm() {
     scroll:
       !!new URLSearchParams(location.search).get("service") && location.hash === "#enquire-form",
   }));
-  const [service, setService] = useState(fromQuery.service || SERVICE_OPTIONS[0]);
-  const [invalid, setInvalid] = useState(null);
-  const [alert, setAlert] = useState(null);
+  const submit = useEnquirySubmit({ source: "services", initialService: fromQuery.service });
+  const { setService } = submit;
 
   const later = useCallback((fn, ms) => {
     const id = window.setTimeout(() => {
@@ -125,7 +89,7 @@ export function useEnquiryForm() {
       const nameField = formCard.querySelector("#enqName");
       if (nameField) later(() => nameField.focus({ preventScroll: true }), 500);
     },
-    [navigate, later],
+    [navigate, later, setService],
   );
 
   // "Enquire Now" links (header + hero): scroll to the form instead of jumping to #enquire-form.
@@ -149,46 +113,5 @@ export function useEnquiryForm() {
     );
   };
 
-  const onSubmit = (e) => {
-    e.preventDefault();
-    const f = e.currentTarget.elements;
-    const values = {
-      name: f.enqName.value.trim(),
-      email: f.enqEmail.value.trim(),
-      phone: f.enqPhone.value.trim(),
-      org: f.enqOrg.value.trim(),
-      orgType: f.enqOrgType.value,
-      service: f.enqService.value,
-      desc: f.enqDescription.value.trim(),
-    };
-
-    const check = checkFields([
-      { field: f.enqName, ok: !!values.name },
-      { field: f.enqEmail, ok: emailOk(values.email) },
-      { field: f.enqPhone, ok: !!values.phone && values.phone !== "+91" },
-      { field: f.enqOrg, ok: !!values.org },
-    ]);
-    setInvalid(check.invalid);
-    if (!check.valid) {
-      setAlert({
-        type: "warning",
-        message:
-          "Please complete all required fields (Name, Work Email, Phone/WhatsApp, and Organization Name).",
-      });
-      return;
-    }
-
-    const { mailtoHref, waHref } = submitEnquiry(values);
-    setAlert({ type: "success", name: values.name, service: values.service, mailtoHref, waHref });
-  };
-
-  return {
-    formCardRef,
-    service,
-    onServiceChange: (e) => setService(e.target.value),
-    invalid,
-    alert,
-    onSubmit,
-    onCardEnquire,
-  };
+  return { ...submit, formCardRef, onCardEnquire };
 }

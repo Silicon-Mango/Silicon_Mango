@@ -1,0 +1,146 @@
+/* ==========================================================================
+   Enquiry form ("Tell Us About Your Requirement"): fields, alert and footer.
+   Moved verbatim from services.css so the contact page can use the same
+   form (components/forms/EnquiryForm.jsx). Loaded right after services.css
+   in the services bundle and by the simple-page bundle.
+   ========================================================================== */
+
+.svc-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.svc-field--full {
+  grid-column: 1 / -1;
+}
+@media (max-width: 639.98px) {
+  .svc-form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.svc-label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.svc-label .req {
+  color: #c2410c;
+}
+.svc-input {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border-strong);
+  background: #fff;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.4;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.svc-input::placeholder {
+  color: #7d8f87;
+}
+.svc-input:hover {
+  border-color: #b5c2ba;
+}
+.svc-input:focus {
+  outline: none;
+  border-color: var(--forest-700);
+  box-shadow: 0 0 0 4px rgba(31, 77, 63, 0.14);
+}
+.svc-input[aria-invalid="true"] {
+  border-color: #c2410c;
+  box-shadow: 0 0 0 4px rgba(194, 65, 12, 0.1);
+}
+textarea.svc-input {
+  min-height: 120px;
+  resize: vertical;
+}
+select.svc-input {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2355665f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  cursor: pointer;
+}
+
+.svc-form-footer {
+  margin-top: 28px;
+}
+.svc-trust-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.svc-trust-note .i {
+  color: var(--emerald-600);
+}
+
+.svc-alert {
+  margin-top: 24px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+.svc-alert[hidden] {
+  display: none;
+}
+.svc-alert--warning {
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  color: #7c2d12;
+}
+.svc-alert--success {
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #064e3b;
+}
+.svc-alert-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.svc-alert-actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+  background: var(--forest-900);
+  color: #fff;
+}
+.svc-alert-actions a.is-wa {
+  background: #15803d;
+}
+.svc-alert-actions a:hover {
+  filter: brightness(1.12);
+}
+
+/* Honeypot field: off screen, so only bots fill it in */
+.enq-hp {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.svc-form-footer button:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}

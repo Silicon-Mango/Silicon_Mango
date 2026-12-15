@@ -1,0 +1,36 @@
+{
+  "name": "silicon-mango-backend",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "node --watch --env-file-if-exists=.env src/server.js",
+    "start": "node src/server.js",
+    "migrate": "node --env-file-if-exists=.env node_modules/node-pg-migrate/bin/node-pg-migrate.js --migrations-dir migrations --migration-file-language sql",
+    "google:auth": "node --env-file-if-exists=.env scripts/google-auth.js",
+    "admin:hash-password": "node scripts/hash-password.js",
+    "admin:jwt-secret": "node -e \"import('./src/services/adminAuth.js').then((m) => console.log('ADMIN_JWT_SECRET=' + m.newJwtSecret()))\"",
+    "test": "node --test --test-concurrency=1",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "dependencies": {
+    "@fastify/rate-limit": "11.3.0",
+    "@googleapis/calendar": "20.2.0",
+    "fastify": "5.12.9",
+    "jose": "6.3.1",
+    "node-pg-migrate": "9.0.1",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "eslint": "9.39.5",
+    "eslint-config-prettier": "10.2.0",
+    "globals": "17.15.0",
+    "prettier": "3.10.3"
+  }
+}

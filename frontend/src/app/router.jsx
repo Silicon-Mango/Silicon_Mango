@@ -18,6 +18,8 @@ export const router = createBrowserRouter([
       { path: "about.html", lazy: page(() => import("@/pages/about/AboutPage")) },
       { path: "blog.html", lazy: page(() => import("@/pages/blog/BlogPage")) },
       { path: "contact.html", lazy: page(() => import("@/pages/contact/ContactPage")) },
+      // Admin panel for form submissions (sign-in required; see pages/admin/).
+      { path: "admin", lazy: page(() => import("@/pages/admin/AdminPage")) },
       // Legacy intro.html redirected to the home page's puzzle gateway.
       { path: "intro.html", element: <Navigate to="/#puzzle" replace /> },
       { path: "*", lazy: page(() => import("@/pages/not-found/NotFoundPage")) },

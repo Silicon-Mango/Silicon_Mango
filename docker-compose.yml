@@ -1,5 +1,6 @@
 # Production-style stack. Usage: docker compose up -d --build
-# Optional settings are read from a .env file next to this one (see README, "Docker").
+# Settings are read from a .env file next to this one (see README, "Docker"). Everything is served
+# on one port: the site, the admin panel (/admin) and the API (/api/, proxied by the frontend's Nginx).
 
 services:
   frontend:
@@ -11,34 +12,48 @@ services:
     image: silicon-mango-frontend:latest
     ports:
       - "${FRONTEND_PORT:-8080}:8080"
+    depends_on:
+      - backend
     restart: unless-stopped
 
-  # Phase 2: FastAPI backend and PostgreSQL. Uncomment when backend/ exists, and enable the
-  # /api/ location in frontend/nginx.conf.
-  #
-  # backend:
-  #   build: ./backend
-  #   environment:
-  #     DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
-  #   depends_on:
-  #     db:
-  #       condition: service_healthy
-  #   restart: unless-stopped
-  #
-  # db:
-  #   image: postgres:17-alpine
-  #   environment:
-  #     POSTGRES_USER: ${POSTGRES_USER}
-  #     POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-  #     POSTGRES_DB: ${POSTGRES_DB}
-  #   volumes:
-  #     - pgdata:/var/lib/postgresql/data
-  #   healthcheck:
-  #     test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
-  #     interval: 10s
-  #     timeout: 5s
-  #     retries: 5
-  #   restart: unless-stopped
+  backend:
+    build: ./backend
+    image: silicon-mango-backend:latest
+    # No ports: only reachable through the frontend's Nginx (/api/), never directly.
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:?set POSTGRES_USER in .env}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:?set POSTGRES_DB in .env}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?set GOOGLE_CLIENT_ID in .env}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:?set GOOGLE_CLIENT_SECRET in .env}
+      GOOGLE_REFRESH_TOKEN: ${GOOGLE_REFRESH_TOKEN:?set GOOGLE_REFRESH_TOKEN in .env}
+      GOOGLE_CALENDAR_ID: ${GOOGLE_CALENDAR_ID:-primary}
+      # Admin panel account and JWT signing secret; make them with `npm run admin:hash-password`
+      # and `npm run admin:jwt-secret` in backend/
+      ADMIN_USERNAME: ${ADMIN_USERNAME:?set ADMIN_USERNAME in .env}
+      ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:?set ADMIN_PASSWORD_HASH in .env}
+      ADMIN_JWT_SECRET: ${ADMIN_JWT_SECRET:?set ADMIN_JWT_SECRET in .env}
+      # true (default) = admin cookie over HTTPS only. Set false only to try the stack over plain
+      # http:// on another machine; http://localhost works either way in Chrome and Firefox.
+      ADMIN_COOKIE_SECURE: ${ADMIN_COOKIE_SECURE:-true}
+      TRUST_PROXY: "true" # requests arrive through the frontend's Nginx
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
 
-# volumes:
-#   pgdata:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  pgdata:

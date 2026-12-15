@@ -11,11 +11,11 @@
  * form's aria-invalid flags and alert are React state.
  */
 import { useCallback, useRef, useState } from "react";
-import { checkFields, emailOk } from "./formValidation";
+import { checkFields, emailOk } from "@/lib/formValidation";
 
 /**
  * Submit step: builds the links the visitor uses to confirm the slot.
- * Phase 2: replace with a POST to the FastAPI backend (see README)
+ * Phase 2: replace with a POST to the Node.js backend (see README)
  */
 function submitDiscoverySlot({ slotName, slotEmail, slotDay, slotTime }) {
   const slotMsg = [

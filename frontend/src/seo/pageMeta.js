@@ -174,6 +174,13 @@ export const PAGE_META = {
     title: "Contact Us-Silicon Mango",
     meta: [],
   },
+
+  // Admin panel (not part of the public site): never indexed. Nginx serves admin.html at /admin.
+  "/admin": {
+    file: "admin.html",
+    title: "Admin | Silicon Mango",
+    meta: [{ name: "robots", content: "noindex, nofollow" }],
+  },
 };
 
 /** Metadata for a route path; unknown paths fall back to the site name only. */

@@ -1,8 +1,8 @@
 # Silicon Mango — Website
 
 Marketing website for **Silicon Mango** (purpose-built technology for NGOs, non-profits and CSR teams),
-built as a **React** single-page app. Form submissions will be handled by a **FastAPI** backend with
-**PostgreSQL** (phase 2).
+built as a **React** single-page app. Form submissions and discovery-call booking will be handled by a
+**Node.js (Fastify)** backend with **PostgreSQL** (phase 2).
 
 | | |
 |---|---|
@@ -10,7 +10,7 @@ built as a **React** single-page app. Form submissions will be handled by a **Fa
 | Motion | `motion` · `lenis` (smooth scrolling) |
 | Quality | ESLint 9 (flat config) · Prettier |
 | Deployment | Docker (multi-stage: Node build → Nginx) · Docker Compose |
-| Backend (phase 2) | FastAPI · PostgreSQL · SQLAlchemy 2 · Alembic |
+| Backend (phase 2) | Node.js 22 · Fastify · PostgreSQL (`pg`, `node-pg-migrate`) · Google Calendar API |
 
 ---
 
@@ -37,7 +37,8 @@ built as a **React** single-page app. Form submissions will be handled by a **Fa
 | `/services.html` | Services | Hero carousel, enquiry form, discovery-call dialog |
 | `/about.html` | About Us | |
 | `/blog.html` | Blog | Minimal layout with the shared header and footer |
-| `/contact.html` | Contact Us | Minimal layout with the shared header and footer |
+| `/contact.html` | Contact Us | Minimal layout with the shared header and footer; the same enquiry form as the services page |
+| `/admin` | Admin panel | Sign-in, then enquiries and discovery-call bookings. Not linked, never indexed (see [Admin panel](#admin-panel)) |
 
 `/index.html` redirects to `/` and `/intro.html` redirects to `/#puzzle`. Any other URL shows the 404
 page.
@@ -47,12 +48,106 @@ pages that are not built yet. They are planned.
 
 ## Getting started
 
-Prerequisites: **Node.js 20.19+** (22 LTS recommended) and npm.
+Prerequisites: **Node.js 22 LTS** (the frontend alone needs 20.19+) and npm. The backend also needs
+**PostgreSQL** 16 or newer.
+
+### Frontend
 
 ```bash
 cd frontend
 npm install
 npm run dev          # http://localhost:5173
+```
+
+The pages work on their own. The enquiry form and the admin panel (`/admin`) need the backend;
+without it, the form offers its pre-filled Email / WhatsApp links instead.
+
+### Backend (API)
+
+Steps for macOS with Homebrew; on other systems install and start PostgreSQL your usual way and
+continue from step 3.
+
+1. **Install and start PostgreSQL** (once):
+
+   ```bash
+   brew install postgresql@16
+   brew services start postgresql@16      # starts now and at every login
+   ```
+
+2. **Create the database** (once):
+
+   ```bash
+   createdb silicon_mango
+   ```
+
+3. **Install dependencies and create your settings file** (once):
+
+   ```bash
+   cd backend
+   npm install
+   cp .env.example .env
+   ```
+
+   The default `DATABASE_URL` in `.env` (`postgresql://localhost:5432/silicon_mango`) fits Homebrew,
+   which logs you in as your macOS user without a password. Elsewhere use
+   `postgresql://USER:PASSWORD@HOST:5432/silicon_mango`.
+
+4. **Create the tables** (once, and again after pulling new migrations):
+
+   ```bash
+   npm run migrate -- up
+   ```
+
+5. **Start the API**:
+
+   ```bash
+   npm run dev          # http://localhost:8000, restarts when you change a file
+   ```
+
+   It logs a warning that Google Calendar is not configured. That is expected: bookings are saved,
+   but no calendar event, Meet link or invite is created until you connect Google (see
+   [Backend](#backend)).
+
+6. **Check it** (in a second terminal):
+
+   ```bash
+   curl http://localhost:8000/api/v1/health
+   # {"status":"ok"}
+
+   curl "http://localhost:8000/api/v1/discovery-calls/availability"
+   # open slots for the next 30 days
+
+   curl -X POST http://localhost:8000/api/v1/discovery-calls \
+     -H "Content-Type: application/json" \
+     -d '{"date":"YYYY-MM-DD","slotId":"slot-1","organisation":"Test Org","name":"Test Person","email":"test@example.org","mobile":"9876543210"}'
+   # use a weekday from the availability list; answers 201 with the booking
+   ```
+
+7. **Use it from the website**: run the frontend (`npm run dev` in `frontend/`) at the same time. Its
+   dev server forwards every `/api` request to `localhost:8000`, so the site calls
+   `/api/v1/...` with no extra setup.
+
+8. **Admin panel** (optional locally): set `ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH` and
+   `ADMIN_JWT_SECRET` in `backend/.env` (see [Admin panel](#admin-panel)), restart the API and open
+   http://localhost:5173/admin.
+
+Troubleshooting:
+
+| Message | Fix |
+|---|---|
+| `Configuration error: DATABASE_URL is required` | Run from `backend/` and check that `.env` exists (step 3) |
+| `ECONNREFUSED ... 5432` | PostgreSQL is not running: `brew services start postgresql@16` |
+| `database "silicon_mango" does not exist` | Step 2 |
+| `relation "discovery_calls" does not exist` (or `enquiries`) | Step 4 |
+| `EADDRINUSE ... 8000` | Something else uses port 8000: set `PORT=8001` in `.env` and `VITE_API_PROXY_TARGET=http://localhost:8001` in `frontend/.env.local` |
+| `429 Too Many Requests` | Rate limit (see [Backend](#backend)): wait, or restart the API |
+| Admin page says the panel isn't set up | Step 8 |
+
+To run the backend tests, create a separate database they are allowed to wipe:
+
+```bash
+createdb silicon_mango_test
+TEST_DATABASE_URL=postgresql://localhost:5432/silicon_mango_test npm test
 ```
 
 ## Scripts
@@ -71,8 +166,10 @@ Run from `frontend/`:
 
 ```
 Silicon_Mango/
-├── docker-compose.yml          Production stack (frontend now; backend + db in phase 2)
+├── docker-compose.yml          Production stack: frontend (Nginx), backend (API), db (PostgreSQL)
 ├── README.md
+├── silicon_mango_book_a_discovery_call.html   Functional reference for discovery call booking
+├── backend/                    Node.js API (see "Backend (phase 2)")
 └── frontend/                   React app (below)
 ```
 
@@ -91,18 +188,20 @@ frontend/
     ├── components/
     │   ├── layout/             SiteHeader, SiteFooter, IconSprite (shared by every page)
     │   ├── sections/           Sections shared by several pages (OrgLogos)
+    │   ├── forms/              EnquiryForm + useEnquirySubmit (services and contact pages)
     │   └── common/             PageStyles, SimplePage (blog/contact/404 layout)
     ├── hooks/                  Shared hooks (header scroll, document classes, page meta)
-    ├── lib/                    Small helpers (analytics, cssText, mutedAutoplay)
+    ├── lib/                    Small helpers (api, formValidation, analytics, cssText, mutedAutoplay)
     ├── seo/pageMeta.js         Title, meta tags, canonical and JSON-LD for every page
     ├── pages/
     │   ├── home/               HomePage, sections/, hooks/, puzzle/
     │   ├── services/           ServicesPage, sections/, hooks/
     │   ├── about/              AboutPage, sections/, hooks/
+    │   ├── admin/              AdminPage (sign-in), dashboard, enquiries, discovery calls
     │   ├── blog/  contact/  not-found/
     └── styles/
         ├── legacy/             Page stylesheets
-        ├── pages/              Stylesheets for blog/contact/404
+        ├── pages/              Stylesheets for blog/contact/404 and the admin panel
         └── bundles/            Which stylesheets each page loads, and in what order
 ```
 
@@ -153,7 +252,7 @@ on each client-side route change.
 |---|---|---|
 | `VITE_GTAG_ID` | `AW-16647687242` | Google tag ID |
 | `VITE_API_BASE_URL` | `/api` | Base URL for backend calls (phase 2) |
-| `VITE_API_PROXY_TARGET` | `http://localhost:8000` | Where `npm run dev` proxies `/api` (FastAPI dev server) |
+| `VITE_API_PROXY_TARGET` | `http://localhost:8000` | Where `npm run dev` proxies `/api` (backend dev server) |
 
 ## Deployment (Docker)
 
@@ -164,7 +263,9 @@ Production runs the site in Docker. The image is built in two stages:
    user on port **8080**. The final image has no Node, source code or `node_modules`.
 
 Nginx (`frontend/nginx.conf`) serves each page as its own `.html` file, so no SPA rewrite rules are
-needed. Unknown URLs get `404.html` with a 404 status. Hashed files in `/assets/` are cached for a
+needed. It also serves the admin panel at `/admin` (`admin.html`, never cached or indexed) and
+forwards `/api/` to the backend container, so the site, the admin panel and the API all share one
+port and one domain. Unknown URLs get `404.html` with a 404 status. Hashed files in `/assets/` are cached for a
 year, images for a week, and HTML is always revalidated so a new deploy shows up immediately.
 `/healthz` answers `ok` and is used by the image's `HEALTHCHECK`.
 
@@ -173,8 +274,8 @@ year, images for a week, and HTML is always revalidated so a new deploy shows up
 From the repo root:
 
 ```bash
-docker compose up -d --build        # build and start; site on http://localhost:8080
-docker compose logs -f frontend     # follow logs
+docker compose up -d --build        # build and start; site on http://localhost:8080, admin on /admin
+docker compose logs -f frontend     # follow logs (or: backend, db)
 docker compose down                 # stop
 ```
 
@@ -190,10 +291,15 @@ docker run -d --name silicon-mango-frontend -p 8080:8080 --restart unless-stoppe
 Vite bakes `VITE_*` values into the build, so they are **build-time** settings: change them and
 rebuild the image. Without overrides, the defaults in `frontend/.env` are used.
 
-Docker Compose reads optional settings from a `.env` file in the repo root (git-ignored):
+Docker Compose reads settings from a `.env` file in the repo root (git-ignored). Compose stops
+with "set ... in .env" if a required one is missing.
 
 | Variable | Default | Purpose |
 |---|---|---|
+| `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | — (required) | Database account and name |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` / `GOOGLE_REFRESH_TOKEN` | — (required) | Calendar access for discovery calls ([Connecting the calendar](#connecting-the-calendar-mayursiliconmangocom)) |
+| `ADMIN_USERNAME` / `ADMIN_PASSWORD_HASH` / `ADMIN_JWT_SECRET` | — (required) | The admin panel account and token signing secret ([Admin panel](#admin-panel)) |
+| `ADMIN_COOKIE_SECURE` | `true` | Admin cookie over HTTPS only; see [Admin panel](#admin-panel) |
 | `FRONTEND_PORT` | `8080` | Host port the site is published on |
 | `VITE_GTAG_ID` | value in `frontend/.env` | Override the Google tag ID at build time |
 | `VITE_API_BASE_URL` | value in `frontend/.env` | Override the API base URL at build time |
@@ -209,59 +315,258 @@ forwards traffic to the container's port.
 
 ## Backend (phase 2)
 
-The forms are built and validate on the client, but nothing is stored yet:
-
 | Form | Where | Today | Fields (`name` attributes / ids) |
 |---|---|---|---|
-| Project enquiry | Services, `#svcEnquiryForm` | Validates, then offers a pre-filled email (mailto) | `name`, `email`, `phone`, `organization`, `organizationType`, `service`, `description` |
-| Discovery call slot | Services dialog, `#discoverySlotForm` | Validates, then offers a pre-filled email (mailto) | `#slotName`, `#slotEmail`, `#slotDay`, `#slotTime` |
-| Contact | Contact page | No submission yet | `name`, `email`, `subject`, `message` |
+| Project enquiry | Services and Contact pages, `#svcEnquiryForm` (`components/forms/EnquiryForm.jsx`) | Saved through `POST /api/v1/enquiries`, managed in the admin panel. If the API can't be reached, the visitor gets the pre-filled Email / WhatsApp links instead | `name`, `email`, `phone`, `organization`, `organizationType`, `service`, `description` |
+| Discovery call slot | Services dialog, `#discoverySlotForm` | Validates, then offers a pre-filled email (mailto); the booking API is built but not wired up yet | `#slotName`, `#slotEmail`, `#slotDay`, `#slotTime` |
 
-Each form's submit step is isolated in one function marked `Phase 2:`. That function is the only
-place to change.
+The contact page's old four-field form (name, email, subject, message) never sent anything. It was
+replaced by the enquiry form, so every lead lands in one place.
 
-Planned API (FastAPI, versioned, JSON, validated with Pydantic models that mirror the fields above):
+API (Fastify, versioned, JSON; every request body is checked by a JSON Schema that mirrors
+the fields above):
 
 | Method & path | Purpose | Table |
 |---|---|---|
-| `POST /api/v1/enquiries` | Services enquiry form | `enquiries` |
-| `POST /api/v1/discovery-calls` | Discovery call slot request | `discovery_call_requests` |
-| `POST /api/v1/contact-messages` | Contact page form | `contact_messages` |
+| `POST /api/v1/enquiries` | Enquiry form (services and contact pages) | `enquiries` |
+| `GET /api/v1/discovery-calls/availability` | Open discovery-call slots for a date range | `discovery_calls` |
+| `POST /api/v1/discovery-calls` | Book a discovery call (creates the Google Meet invite) | `discovery_calls` |
 | `GET /api/v1/health` | Liveness check | — |
+| `/api/v1/admin/*` | Admin panel (sign-in required), see [Admin panel](#admin-panel) | `enquiries`, `discovery_calls` |
 
-Planned backend layout, added as `backend/` next to `frontend/`:
+**`POST /api/v1/enquiries`** with `{ name, email, phone, organization, organizationType?, service?,
+description?, source? }`: `name` and `organization` required, `email` a valid address, `phone` 8–15
+digits, `organizationType` and `service` one of the form's options (defaults: the first), `source`
+`services` or `contact`. Answers **201** `{ id }`, or **400** `invalid_request` with
+`fields: { <field>: "required" | "invalid" }`. The form has a hidden honeypot field (`website`):
+when a bot fills it in, the API answers 201 and stores nothing.
+
+### Admin panel
+
+`/admin` on the same domain and port as the site. One account, set on the server; nobody can
+register.
+
+- **Enquiries**: newest first, a left amber bar on new ones. Filter by status (New / Contacted /
+  Closed, with counts), search name, email, phone, organization and description, and export the
+  current filter as CSV (opens in Excel; times in IST). Click a row for the full enquiry, quick
+  Email / Call / WhatsApp buttons, the status and internal notes, and delete (for spam).
+- **Discovery calls**: bookings with slot (IST), contact, status and the Meet link (read-only).
+- Works on phones: the tables turn into cards.
+
+**Setting the account** (in `backend/`):
+
+```bash
+npm run admin:hash-password     # asks for the password twice; at least 12 characters
+npm run admin:jwt-secret        # prints a random signing secret
+```
+
+Put `ADMIN_USERNAME=<name>` and the two printed lines in `backend/.env` (development) or the root
+`.env` (Docker), then restart the API. The password itself is stored nowhere. Production and local
+development share the login but each has its **own** `ADMIN_JWT_SECRET`: anyone holding the secret
+can create valid tokens, so the production one stays on the server only.
+
+**How sign-in works**: the password is checked against the scrypt hash in constant time, at most 10
+attempts per 15 minutes per IP. A successful sign-in returns a **JWT** (HS256, signed with
+`ADMIN_JWT_SECRET`, valid 12 hours; claims `sub`, `iss`, `aud`, `iat`, `exp`, `jti` and `pwv`, a
+fingerprint of the password hash). The token travels in a cookie (`sm_admin_token`: HttpOnly,
+SameSite=Strict, Secure in production, sent only to `/api/v1/admin`), not in `localStorage`, so page
+scripts can never read it. Every `/api/v1/admin` route verifies the token itself (only HS256 is
+accepted; signature, issuer, audience, expiry, username and password fingerprint must all match);
+the page is only a view. SameSite=Strict means the browser never sends the cookie on a request
+another site starts, which is the CSRF protection.
+
+Tokens are stateless, so signing out removes the cookie from that browser only. To end every
+session at once: change the password (new hash) or set a new `ADMIN_JWT_SECRET`, then restart.
+`/admin` and the API answer with `noindex` and the page is not tracked by Google Analytics.
+
+`ADMIN_COOKIE_SECURE` (default `true` in production): the browser then sends the cookie over HTTPS
+only, which is what the live site needs. Testing the Docker stack on `http://localhost:8080` works
+in Chrome and Firefox anyway; on plain `http://` with any other host name, set it to `false` for that
+test.
+
+| Method & path | What it does |
+|---|---|
+| `POST /api/v1/admin/login` | `{ username, password }` → 204 and the JWT cookie; 401 `invalid_credentials` |
+| `POST /api/v1/admin/logout` | Clears the cookie |
+| `GET /api/v1/admin/me` | `{ username }`, or 401 |
+| `GET /api/v1/admin/enquiries?status=&q=&page=&pageSize=` | One page (newest first) with `total` and per-status `counts` |
+| `GET /api/v1/admin/enquiries/export.csv?status=&q=` | CSV download (cells that a spreadsheet would run as formulas are escaped) |
+| `PATCH /api/v1/admin/enquiries/:id` | `{ status?, notes? }`; status is `new`, `contacted` or `closed` |
+| `DELETE /api/v1/admin/enquiries/:id` | Deletes one enquiry |
+| `GET /api/v1/admin/discovery-calls?status=&q=&page=&pageSize=` | Bookings, latest slot first |
+
+Without the three `ADMIN_*` values (allowed in development only) every admin route
+answers 503 `admin_not_configured` and the page says so.
+
+### Discovery call booking
+
+Functional reference: `silicon_mango_book_a_discovery_call.html` (repo root). It is a browser-only
+mock: availability, the Meet link and the "invite sent" step are simulated. The backend makes them
+real, following the Google Apps Script design in the mock's "Webhook Spec" drawer.
+
+**Slots**: Monday to Friday, 45 minutes, in IST (`Asia/Kolkata`):
+
+| Slot id | Time (IST) |
+|---|---|
+| `slot-1` | 12:00 PM – 12:45 PM |
+| `slot-2` | 12:45 PM – 01:30 PM |
+| — | 01:30 PM – 02:00 PM midday break |
+| `slot-3` | 02:00 PM – 02:45 PM |
+| `slot-4` | 03:45 PM – 04:30 PM |
+
+A slot is unavailable if it is already booked or (for today) has already started. Weekends and
+past dates are never bookable. The slot table lives in one server module (`services/slots.js`); the
+frontend reads it from the availability endpoint and never hard-codes it.
+
+**`GET /api/v1/discovery-calls/availability?from=YYYY-MM-DD&to=YYYY-MM-DD`** (both optional: from
+defaults to today, to to 30 days later; the range is clamped to today .. today + 60 days) returns
+`{ timezone, bookingHorizonDays, days: [{ date, slots: [{ id, label, start, end, available }] }] }`,
+weekdays only, with `start` / `end` as ISO timestamps with the IST offset.
+
+**`POST /api/v1/discovery-calls`** with `{ date, slotId, organisation, name, email, mobile }`:
+
+1. Validate: `organisation` and `name` at least 2 characters, `email` a valid address, `mobile`
+   10–15 digits; `date` + `slotId` must be an open slot (same rules as above, checked on the server).
+2. Insert a `pending` row. A unique index on `slot_start` (for non-cancelled rows) makes double
+   booking impossible even when two people submit at once: the second gets **409 Slot taken**.
+3. Create the event on Silicon Mango's Google Calendar (`events.insert`, `conferenceDataVersion: 1`,
+   `sendUpdates: "all"`) with the visitor as attendee and a `hangoutsMeet` conference request.
+   Google creates the real Meet room and emails the calendar invite.
+4. Save `meet_link` and `calendar_event_id`, mark the row `confirmed`, return **201**
+   `{ id, status, date, slotId, label, timezone, start, end, meetLink }`. If Google fails, mark the
+   row `failed` (freeing the slot) and return **502** `calendar_unavailable`.
+
+A `pending` row left behind by a crash stops blocking its slot after 5 minutes.
+
+Errors are `{ error: <code> }` so the frontend chooses the wording: **400** `invalid_request` (with
+`fields: { <field>: "too_short" | "invalid" }`), **409** `slot_unavailable` (with `reason`:
+`booked`, `past`, `weekend` or `too_far`), **429** too many requests, **502**
+`calendar_unavailable`.
+
+The confirmation screen's "Add to Google Calendar" link and `.ics` download can stay client-side,
+built from the response.
+
+`discovery_calls` table: `id`, `organisation`, `name`, `email`, `mobile`, `slot_start` /
+`slot_end` (`timestamptz`), `status` (`pending` / `confirmed` / `failed` / `cancelled`),
+`meet_link`, `calendar_event_id`, `created_at`.
+
+**Google access**: the server calls the Calendar API with the `googleapis` package, as the Google
+account that owns the meetings calendar, using an OAuth client ID / secret and a stored refresh
+token (scope `calendar.events`). A service account works only on Google Workspace with
+domain-wide delegation, because plain service accounts cannot invite attendees.
+
+### Backend
+
+The API is built (`backend/`): discovery calls, enquiries and the admin panel.
 
 ```
 backend/
-├── app/
-│   ├── main.py            FastAPI app, CORS (dev only), routers
-│   ├── api/v1/            enquiries.py, discovery_calls.py, contact_messages.py
-│   ├── schemas/           Pydantic request/response models
-│   ├── models/            SQLAlchemy 2 models
-│   ├── services/          Business logic (e.g. notify the team by email)
-│   ├── db.py              Engine/session (PostgreSQL via psycopg)
-│   └── config.py          Settings from environment (pydantic-settings)
-├── alembic/               Migrations
-└── tests/
+├── src/
+│   ├── server.js                   Starts the API: config, pg pool, calendar client, shutdown
+│   ├── app.js                      Builds the Fastify app (rate limits, error format, /api/v1)
+│   ├── config.js                   Environment variables, checked at startup
+│   ├── routes/v1/                  health.js, discoveryCalls.js, enquiries.js, admin.js
+│   ├── schemas/                    Request schemas and field rules (discoveryCalls.js, enquiries.js)
+│   ├── services/adminAuth.js       Admin password hashing, JWT signing / verification, cookie
+│   ├── services/slots.js           Slot table and IST date rules (the only place they are defined)
+│   ├── services/googleCalendar.js  Calendar event + Meet + invite; dev stand-in without credentials
+│   └── db/                         discoveryCalls.js (double-booking guard), enquiries.js
+├── migrations/                     node-pg-migrate SQL migrations
+├── scripts/google-auth.js          One-time: get the Google refresh token
+├── scripts/hash-password.js        Makes ADMIN_PASSWORD_HASH
+├── test/                           node:test; API tests run against a real PostgreSQL
+├── .env.example
+└── Dockerfile                      Runs pending migrations, then starts the API on :8000
 ```
+
+To run it locally, see [Getting started → Backend (API)](#backend-api).
+
+Without Google credentials, development bookings are stored but no event or invite is created (a
+warning is logged). Production refuses to start without them.
+
+#### Connecting the calendar (mayur@siliconmango.com)
+
+Invites are sent from, and calls land on the calendar of, **mayur@siliconmango.com**. The Google Cloud
+project belongs to that account. `siliconmango.com` is on Google Workspace, so the app is
+**Internal**: only company accounts can sign in, tokens don't expire after 7 days, and Google
+doesn't need to review it.
+
+Done once by the account owner, signed in as mayur@siliconmango.com at
+[console.cloud.google.com](https://console.cloud.google.com):
+
+1. **Create a project**: project picker → New project → name `Silicon Mango Website`, organisation
+   `siliconmango.com` → Create.
+2. **Turn on the API**: APIs & Services → Library → *Google Calendar API* → Enable.
+3. **Consent screen**: Google Auth Platform → Get started → app name `Silicon Mango Website`, support
+   email mayur@siliconmango.com → Audience **Internal** → contact email → Create. (If "Internal" is
+   greyed out, the project is not under the `siliconmango.com` organisation: recreate it there.)
+4. **Login keys**: Google Auth Platform → Clients → Create client → type **Desktop app** → name
+   `Website backend` → Create. Share the **Client ID** and **Client secret** with the developer
+   through a password manager, never on chat or email.
+
+Then the developer, from `backend/`:
+
+5. Put the two values in `.env` as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+6. Run `npm run google:auth`. It prints a link; the account owner opens it, signs in as
+   mayur@siliconmango.com and clicks **Allow** (access to calendar events only).
+   - On the developer's computer: the script finishes by itself.
+   - On another computer: the browser ends on a "This site can't be reached" page at
+     `http://127.0.0.1…`. That is expected. Send that page's full address to the developer straight
+     away (it works once and expires within minutes), who pastes it into the waiting script.
+7. Copy the printed `GOOGLE_REFRESH_TOKEN` into `.env` and restart `npm run dev`. The "Google
+   Calendar not configured" warning is gone and bookings now create real invites with Meet links.
+
+The refresh token stays valid until the owner removes the app at
+[myaccount.google.com/permissions](https://myaccount.google.com/permissions), a Workspace admin
+revokes it, or it goes unused for 6 months. If bookings start failing with
+`calendar_unavailable`, check the API log and repeat steps 6–7. Keep the token secret: anyone
+holding it with the client secret can create events on that calendar.
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | API with auto-restart, reads `.env` |
+| `npm start` | API (production) |
+| `npm run migrate -- up` / `down` | Apply / roll back migrations (`-- create <name>` adds one) |
+| `npm run google:auth` | Get the Google refresh token |
+| `npm run admin:hash-password` | Make `ADMIN_PASSWORD_HASH` for the admin panel |
+| `npm run admin:jwt-secret` | Make `ADMIN_JWT_SECRET` (admin panel token signing) |
+| `npm test` | Tests; set `TEST_DATABASE_URL` to a database they may wipe, or the API tests are skipped |
+| `npm run lint` / `format:check` | ESLint / Prettier |
+
+Backend environment variables:
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `DATABASE_URL` | — (required) | PostgreSQL connection string |
+| `PORT` | `8000` | Listen port |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` / `GOOGLE_REFRESH_TOKEN` | — (required in production) | Calendar API access |
+| `GOOGLE_CALENDAR_ID` | `primary` | Calendar that receives bookings |
+| `ADMIN_USERNAME` / `ADMIN_PASSWORD_HASH` / `ADMIN_JWT_SECRET` | — (required in production) | Admin panel account (`npm run admin:hash-password`) and JWT signing secret (`npm run admin:jwt-secret`, at least 32 characters) |
+| `ADMIN_COOKIE_SECURE` | `true` in production, else `false` | Admin cookie over HTTPS only |
+| `TRUST_PROXY` | `false` | `true` behind Nginx, so rate limits use the visitor's IP |
+| `LOG_LEVEL` | `info` | Pino log level |
+
+Limits per IP: 120 requests a minute overall, 5 booking attempts per 15 minutes, 10 enquiries an
+hour, 10 admin sign-in attempts per 15 minutes. Bookings open up to 60 days ahead.
 
 Frontend side:
 
-- Add `src/lib/apiClient.js`: a small `fetch` wrapper that reads `import.meta.env.VITE_API_BASE_URL`,
-  sends JSON and maps API errors to the forms' existing alert messages.
-- Replace each `Phase 2:` function with a call to it.
-- Run FastAPI on `:8000` locally. The dev server already proxies `/api`.
+- Done: `src/lib/api.js` (a small `fetch` wrapper that reads `VITE_API_BASE_URL`), the enquiry form
+  and the admin panel use it.
+- To do: replace the discovery dialog's `Phase 2:` submit function with the booking API, and rebuild the discovery call dialog on the reference's flow (calendar, slot list, organisation /
+  name / email / mobile, confirmation with the Meet link), loading slots from the availability
+  endpoint.
+- Run the backend on `:8000` locally. The dev server already proxies `/api`.
 
-Docker side: `docker-compose.yml` already contains commented-out `backend` (FastAPI) and `db`
-(PostgreSQL 17, with a named volume and health check) services, and `frontend/nginx.conf` contains a
-commented-out `/api/` proxy to `backend:8000`. Uncomment both once `backend/` exists, and set
-`POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DB` in the root `.env`. The browser then calls the
-API on the same domain, so no CORS setup is needed in production.
+Docker side: `docker-compose.yml` runs `frontend`, `backend` and `db` (PostgreSQL 17, with a named
+volume and health check); `frontend/nginx.conf` proxies `/api/` to `backend:8000`. Set the variables
+in [Configuration](#configuration) in the root `.env`. The browser calls the API on the same
+domain, so no CORS setup is needed.
 
 ## Roadmap
 
 - **Service detail pages** (`/services/*.html`): linked from the header and footer, to be designed.
-- **Forms**: store submissions through the FastAPI backend (phase 2).
+- **Discovery calls**: wire the booking dialog to the backend (the API is built).
 - **Blog**: no posts yet.
 - **CSS consolidation**: merge the page stylesheets into one token-based system and remove
   Bootstrap 4.

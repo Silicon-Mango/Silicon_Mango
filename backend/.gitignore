@@ -1,0 +1,9 @@
+node_modules
+coverage
+*.log
+.DS_Store
+
+# local settings and secrets (Google refresh token, database password)
+.env
+.env.*
+!.env.example

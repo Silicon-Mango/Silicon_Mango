@@ -16,7 +16,7 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       port: 5173,
-      // Phase 2: forward /api calls to the FastAPI dev server
+      // Phase 2: forward /api calls to the Node.js (Fastify) dev server
       // (in production the API is reverse-proxied on the same domain).
       proxy: {
         "/api": {
