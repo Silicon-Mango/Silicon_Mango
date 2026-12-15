@@ -39,20 +39,15 @@ export default function HomeCta() {
             </a>
           </li>
           <li>
-            <span className="ct-label">Phone / WhatsApp</span>{" "}
+            <span className="ct-label">Phone / WhatsApp (India)</span>{" "}
             <a className="ct-link" href="tel:+919503633029">
               +91 95036 33029
             </a>
           </li>
           <li>
-            <span className="ct-label">Location</span>{" "}
-            <a
-              className="ct-link"
-              href="https://maps.app.goo.gl/e7yw1wjRFfL2sFPD9"
-              target="_blank"
-              rel="noopener"
-            >
-              C2R, Rahul Nagar, Kothrud, Pune, Maharashtra 411038
+            <span className="ct-label">Phone (Dubai)</span>{" "}
+            <a className="ct-link" href="tel:+971561566459">
+              +971 56 156 6459
             </a>
           </li>
         </ul>

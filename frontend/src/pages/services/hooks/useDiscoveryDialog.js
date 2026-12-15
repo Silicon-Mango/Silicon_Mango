@@ -31,7 +31,7 @@ function submitDiscoverySlot({ slotName, slotEmail, slotDay, slotTime }) {
       "&body=" +
       encodeURIComponent(slotMsg),
     waHref:
-      "https://wa.me/919503633029?text=" +
+      "https://wa.me/971561566459?text=" +
       encodeURIComponent("Hi Silicon Mango, I'd like to book a 30-min Discovery Call:\n" + slotMsg),
   };
 }
@@ -88,7 +88,7 @@ export function useDiscoveryDialog() {
     ]);
     setInvalid(check.invalid);
     if (!check.valid) {
-      setAlert({ type: "warning", message: "Please enter your name/organization and work email." });
+      setAlert({ type: "warning", message: "Please enter your name/organization and email." });
       return;
     }
 

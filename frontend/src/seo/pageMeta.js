@@ -20,7 +20,7 @@ const HOME_JSON_LD = {
       url: "https://siliconmango.com",
       logo: "https://siliconmango.com/images/logo%201.png",
       email: "mayur@siliconmango.com",
-      telephone: "+919503633029",
+      telephone: "+971561566459",
       address: {
         "@type": "PostalAddress",
         addressLocality: "Pune",

@@ -53,10 +53,77 @@
   color: var(--forest-700);
 }
 
+.sp-contact-grid > div:first-child .sp-contact-line {
+  display: flex;
+  width: fit-content;
+}
+
+.sp-contact-region {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* Offices: one line per address under the direct contacts, like the lines above */
+.sp-offices-heading {
+  margin-top: 48px;
+}
+.sp-offices {
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--border);
+}
+/* Each address sits between hairlines, the same partition the site uses
+   under its page hero and between the contact cells of the CTA */
+.sp-office {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 22px 0;
+  border-bottom: 1px solid var(--border);
+}
+.sp-office > .i {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: var(--forest-700);
+}
+.sp-office-address {
+  margin: 0;
+  font-style: normal;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+.sp-office-map {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 14px;
+  color: var(--ink-soft);
+  text-decoration: underline;
+  text-decoration-color: var(--amber);
+  text-underline-offset: 4px;
+  transition: color 0.2s;
+}
+.sp-office-map:hover {
+  color: var(--ink);
+}
+.sp-office-map:focus-visible {
+  outline: 2px solid var(--forest-700);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
 .sp-card {
   padding: 40px;
   background: var(--tile);
-  border-radius: 20px;
+  border-radius: 0;
 }
 
 .sp-intro {
@@ -69,6 +136,15 @@
    don't reset form fonts (the services page's do), so the fields inherit Inter here. */
 .sp-card .svc-input {
   font-family: inherit;
+}
+/* Square corners throughout the contact card: fields, submit button and the
+   alert shown after sending (the services page form keeps its rounded look) */
+.sp-card .svc-input,
+.sp-card .svc-phone,
+.sp-card .ab-btn,
+.sp-card .svc-alert,
+.sp-card .svc-alert-actions a {
+  border-radius: 0;
 }
 .sp-card .svc-trust-note .i {
   width: 16px;

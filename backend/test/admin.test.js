@@ -142,6 +142,22 @@ describe("enquiries + admin API", { skip: !DATABASE_URL && "TEST_DATABASE_URL no
       assert.equal((await pool.query("SELECT 1 FROM enquiries")).rowCount, 0);
     });
 
+    it("saves the visitor's own text given for Other", async () => {
+      const res = await submit(
+        enquiry({ organizationType: "Cooperative society", service: "Data migration" }),
+      );
+      assert.equal(res.statusCode, 201);
+      const { rows } = await pool.query("SELECT * FROM enquiries");
+      assert.equal(rows[0].organization_type, "Cooperative society");
+      assert.equal(rows[0].service, "Data migration");
+    });
+
+    it("refuses Other left unspecified", async () => {
+      const res = await submit(enquiry({ organizationType: "  ", service: "other" }));
+      assert.equal(res.statusCode, 400);
+      assert.deepEqual(res.json().fields, { organizationType: "invalid", service: "invalid" });
+    });
+
     it("rejects unknown fields", async () => {
       assert.equal((await submit(enquiry({ isAdmin: true }))).statusCode, 400);
     });

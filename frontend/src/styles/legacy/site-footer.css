@@ -68,26 +68,10 @@
 .svc-footer p {
   line-height: 1.7;
 }
-.svc-footer-loc {
-  display: flex;
-  gap: 8px;
-  margin-top: 14px;
-  font-size: 13.5px;
-}
-.svc-footer-loc .i {
-  color: var(--footer-accent);
-  margin-top: 4px;
-}
-.svc-footer-map {
-  display: inline-block;
-  margin-top: 4px;
-  color: var(--footer-link);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  transition: color 0.2s;
-}
-.svc-footer-map:hover {
-  color: var(--footer-link-hover);
+.svc-footer-region {
+  margin-left: 2px;
+  font-size: 12.5px;
+  color: var(--footer-text);
 }
 .svc-footer-heading {
   margin: 0 0 16px;
@@ -189,4 +173,18 @@
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+/* Night footer, the common footer on every page: black, with warm greys and
+   the sunset's amber in place of the navy and cyan defaults above */
+.svc-footer--night {
+  --footer-bg: #000000;
+  --footer-text: #a8a29e;
+  --footer-link: #e7e5e4;
+  --footer-link-hover: #e5ae3d;
+  --footer-accent: #e58f32;
+  --footer-line: rgba(255, 255, 255, 0.1);
+}
+.svc-footer--night .svc-social:hover {
+  color: #000000;
 }

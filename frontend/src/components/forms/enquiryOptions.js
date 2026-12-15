@@ -1,7 +1,11 @@
 /*
- * The enquiry form's <select> options. The backend accepts exactly these values
- * (backend/src/schemas/enquiries.js): change both together.
+ * The enquiry form's <select> options. The backend knows the same lists
+ * (backend/src/schemas/enquiries.js): change both together. Each select also ends with OTHER,
+ * which shows a "Please specify" field; the typed text is sent instead of "Other".
  */
+
+/** Last option of both selects; never sent on its own. */
+export const OTHER_OPTION = "Other";
 
 /** "Service Interested In": ?service=<slug> and the service cards use the slugs. */
 export const SERVICE_SLUGS = {

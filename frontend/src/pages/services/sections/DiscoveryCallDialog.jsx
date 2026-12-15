@@ -52,7 +52,7 @@ export default function DiscoveryCallDialog({ dialog }) {
             </div>
             <div className="svc-field--full">
               <label htmlFor="slotEmail" className="svc-label">
-                Work Email{" "}
+                Your Email{" "}
                 <span className="req" aria-hidden="true">
                   *
                 </span>
@@ -62,7 +62,7 @@ export default function DiscoveryCallDialog({ dialog }) {
                 className="svc-input"
                 id="slotEmail"
                 aria-invalid={ariaInvalid(invalid, "slotEmail")}
-                placeholder="rohan@organization.org"
+                placeholder="name@example.com"
                 autoComplete="email"
                 required
               />

@@ -2,11 +2,15 @@
  * State and submit logic of the enquiry form ("Tell Us About Your Requirement"), shared by the
  * services page and the contact page.
  *
- *   - same required-field checks and warning as before (Name, Work Email, Phone/WhatsApp,
- *     Organization Name); the phone must have 8 to 15 digits, as the API requires
+ *   - same required-field checks and warning as before (Name, Email, Phone/WhatsApp,
+ *     Organization Name); the phone is sent as "+<country code> <number>" and must have 8 to 15
+ *     digits in all, as the API requires
+ *   - "Other" in Organization Type / Service Interested In needs the "Please specify" text, which
+ *     is sent in its place
  *   - submit: POST /api/v1/enquiries; the enquiry then shows in the admin panel (/admin)
- *   - if the API can't be reached or refuses for another reason, the visitor gets the previous
- *     Email / WhatsApp hand-off links instead, filled in with what they typed, so nothing is lost
+ *   - success, or a send that failed, opens the result popup (EnquiryResultDialog) with a chime;
+ *     if the API can't be reached or refuses for another reason, the popup offers the previous
+ *     Email / WhatsApp hand-off links, filled in with what they typed, so nothing is lost
  *
  * Options
  *   source          "services" | "contact": the page the form is on (shown in the admin panel)
@@ -14,11 +18,14 @@
  */
 import { useCallback, useRef, useState } from "react";
 import { apiRequest } from "@/lib/api";
+import { primeChime } from "@/lib/chime";
 import { checkFields, emailOk, phoneOk } from "@/lib/formValidation";
-import { ORGANIZATION_TYPES, SERVICE_OPTIONS } from "./enquiryOptions";
+import { countryByIso } from "./countryCodes";
+import { ORGANIZATION_TYPES, OTHER_OPTION, SERVICE_OPTIONS } from "./enquiryOptions";
 
 const REQUIRED_MESSAGE =
-  "Please complete all required fields (Name, Work Email, Phone/WhatsApp, and Organization Name).";
+  "Please complete all required fields (Name, Email, Phone/WhatsApp, and Organization Name).";
+const OTHER_MESSAGE = 'Please tell us what you meant by "Other".';
 
 // API field name → form control id
 const FIELD_IDS = {
@@ -26,8 +33,8 @@ const FIELD_IDS = {
   email: "enqEmail",
   phone: "enqPhone",
   organization: "enqOrg",
-  organizationType: "enqOrgType",
-  service: "enqService",
+  organizationType: "enqOrgTypeOther",
+  service: "enqServiceOther",
   description: "enqDescription",
 };
 
@@ -44,7 +51,7 @@ function handoffLinks({
   const subject = encodeURIComponent("[Services Enquiry] " + service + " — " + organization);
   const bodyText = [
     `Name: ${name}`,
-    `Work Email: ${email}`,
+    `Email: ${email}`,
     `Phone / WhatsApp: ${phone}`,
     `Organization: ${organization} (${organizationType})`,
     `Service Interested In: ${service}`,
@@ -56,7 +63,7 @@ function handoffLinks({
     mailtoHref:
       "mailto:mayur@siliconmango.com?subject=" + subject + "&body=" + encodeURIComponent(bodyText),
     waHref:
-      "https://wa.me/919503633029?text=" +
+      "https://wa.me/971561566459?text=" +
       encodeURIComponent("Hi Silicon Mango, I'm submitting a service enquiry:\n" + bodyText),
   };
 }
@@ -69,34 +76,48 @@ export function useEnquirySubmit({ source, initialService }) {
   const sendingRef = useRef(false);
 
   const onServiceChange = useCallback((e) => setService(e.target.value), []);
+  const dismissAlert = useCallback(() => setAlert(null), []);
 
   const onSubmit = async (e) => {
     e.preventDefault();
     if (sendingRef.current) return;
     const form = e.currentTarget;
     const f = form.elements;
+    const orgTypeOther = f.enqOrgType.value === OTHER_OPTION ? f.enqOrgTypeOther : null;
+    const serviceOther = f.enqService.value === OTHER_OPTION ? f.enqServiceOther : null;
+    const localNumber = f.enqPhone.value.trim();
     const values = {
       name: f.enqName.value.trim(),
       email: f.enqEmail.value.trim(),
-      phone: f.enqPhone.value.trim(),
+      // A number typed with its own "+<code>" is already international: keep it as typed.
+      phone: localNumber.startsWith("+")
+        ? localNumber
+        : localNumber && `${countryByIso(f.enqPhoneCountry.value).dial} ${localNumber}`,
       organization: f.enqOrg.value.trim(),
-      organizationType: f.enqOrgType.value,
-      service: f.enqService.value,
+      organizationType: orgTypeOther ? orgTypeOther.value.trim() : f.enqOrgType.value,
+      service: serviceOther ? serviceOther.value.trim() : f.enqService.value,
       description: f.enqDescription.value.trim(),
     };
 
-    const check = checkFields([
+    const required = [
       { field: f.enqName, ok: !!values.name },
       { field: f.enqEmail, ok: emailOk(values.email) },
       { field: f.enqPhone, ok: phoneOk(values.phone) },
       { field: f.enqOrg, ok: !!values.organization },
-    ]);
+    ];
+    const others = [
+      orgTypeOther && { field: orgTypeOther, ok: !!values.organizationType },
+      serviceOther && { field: serviceOther, ok: !!values.service },
+    ].filter(Boolean);
+    const check = checkFields([...required, ...others]);
     setInvalid(check.invalid);
     if (!check.valid) {
-      setAlert({ type: "warning", message: REQUIRED_MESSAGE });
+      const onlyOther = required.every((r) => r.ok);
+      setAlert({ type: "warning", message: onlyOther ? OTHER_MESSAGE : REQUIRED_MESSAGE });
       return;
     }
 
+    primeChime(); // still inside the submit gesture, so the result popup may play its sound
     sendingRef.current = true;
     setSending(true);
     setAlert(null);
@@ -109,11 +130,15 @@ export function useEnquirySubmit({ source, initialService }) {
         // Clear the form for a possible next enquiry (selects keep their choice).
         f.enqName.value = "";
         f.enqEmail.value = "";
-        f.enqPhone.value = "+91 ";
+        f.enqPhone.value = "";
         f.enqOrg.value = "";
         f.enqDescription.value = "";
         setInvalid(null);
-        setAlert({ type: "success", name: values.name, service: values.service });
+        setAlert({
+          type: "success",
+          name: values.name,
+          service: values.service,
+        });
         return;
       }
 
@@ -150,5 +175,6 @@ export function useEnquirySubmit({ source, initialService }) {
     alert,
     sending,
     onSubmit,
+    dismissAlert,
   };
 }

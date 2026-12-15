@@ -31,23 +31,6 @@ export default function SiteFooter() {
               End-to-end websites, custom software, workflow automation, local AI, and open-source
               infrastructure for non-profits, CSR teams, and purpose-driven businesses.
             </p>
-            <p className="svc-footer-loc">
-              <svg className="i" aria-hidden="true">
-                <use href="#i-map-pin" />
-              </svg>{" "}
-              <span>
-                C2R, Rahul Nagar, Kothrud, Pune, Maharashtra 411038
-                <br />
-                <a
-                  className="svc-footer-map"
-                  href="https://maps.app.goo.gl/e7yw1wjRFfL2sFPD9"
-                  target="_blank"
-                  rel="noopener"
-                >
-                  View on Google Maps
-                </a>
-              </span>
-            </p>
           </div>
           {/* Services */}
           <div>
@@ -117,7 +100,15 @@ export default function SiteFooter() {
               <svg className="i" aria-hidden="true">
                 <use href="#i-phone" />
               </svg>{" "}
-              <a href="tel:+919503633029">+91 9503633029</a>
+              <a href="tel:+919503633029">+91 95036 33029</a>{" "}
+              <span className="svc-footer-region">India</span>
+            </div>
+            <div className="svc-footer-contact">
+              <svg className="i" aria-hidden="true">
+                <use href="#i-phone" />
+              </svg>{" "}
+              <a href="tel:+971561566459">+971 56 156 6459</a>{" "}
+              <span className="svc-footer-region">Dubai</span>
             </div>
             <div className="svc-socials">
               <a

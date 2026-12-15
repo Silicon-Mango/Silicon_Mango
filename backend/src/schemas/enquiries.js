@@ -4,12 +4,16 @@
  *   name, organization  required
  *   email               something@domain.tld
  *   phone               8 to 15 digits (spaces, +, -, dots, brackets allowed around them)
- *   organizationType    one of ORGANIZATION_TYPES (default: the first)
- *   service             one of SERVICES (default: the first)
+ *   organizationType    one of ORGANIZATION_TYPES, or the visitor's own text when they picked
+ *                       "Other" (default: the first)
+ *   service             one of SERVICES, or the visitor's own text after "Other" (default: the
+ *                       first)
  *   description         optional, up to 5000 characters
  *   website             honeypot: hidden from people, so only bots fill it in
  *
  * The lists match the form's <select> options in frontend/src/components/forms/enquiryOptions.js.
+ * The form sends the "Please specify" text in place of "Other", so "Other" itself (or an empty
+ * value) means the visitor never said what they meant and is refused.
  */
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -34,6 +38,9 @@ export const SERVICES = [
 ];
 
 export const SOURCES = ["services", "contact"];
+
+/** A listed option or the visitor's own "Other" text (up to 100 characters, checked by the schema). */
+const choiceOk = (v) => v !== "" && v.toLowerCase() !== "other";
 export const ENQUIRY_STATUSES = ["new", "contacted", "closed"];
 
 export const createEnquirySchema = {
@@ -119,8 +126,8 @@ export function validateEnquiry(body) {
   const digits = value.phone.replace(/\D/g, "").length;
   if (!/^[\d\s+().-]+$/.test(value.phone) || digits < 8 || digits > 15) errors.phone = "invalid";
   if (!value.organization) errors.organization = "required";
-  if (!ORGANIZATION_TYPES.includes(value.organizationType)) errors.organizationType = "invalid";
-  if (!SERVICES.includes(value.service)) errors.service = "invalid";
+  if (!choiceOk(value.organizationType)) errors.organizationType = "invalid";
+  if (!choiceOk(value.service)) errors.service = "invalid";
   if (!SOURCES.includes(value.source)) errors.source = "invalid";
 
   return { value, errors: Object.keys(errors).length ? errors : null };

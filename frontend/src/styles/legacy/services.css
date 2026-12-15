@@ -1096,12 +1096,15 @@ body.svc-page {
   border-radius: 0;
   background: var(--tile);
 }
-.svc-form-card .svc-input {
+/* background-color, not the background shorthand: that would also wipe the selects' chevron */
+.svc-form-card .svc-input,
+.svc-form-card .svc-phone {
   border-radius: 0;
   border-color: transparent;
-  background: #fff;
+  background-color: #fff;
 }
-.svc-form-card .svc-input:hover {
+.svc-form-card .svc-input:hover,
+.svc-form-card .svc-phone:hover {
   border-color: var(--border-strong);
 }
 .svc-discovery {

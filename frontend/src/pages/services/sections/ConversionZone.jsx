@@ -18,8 +18,8 @@ export default function ConversionZone({ enquiry, onOpenDiscovery }) {
               Tell Us About Your Requirement
             </h2>
             <p className="svc-form-intro">
-              Share a few details below. Our team will review your needs and respond within 1
-              business day with clear next steps.
+              Share a few details below. Our team will review your needs and respond within 1-2
+              business days with clear next steps.
             </p>
             <EnquiryForm enquiry={enquiry} buttonClassName="svc-btn svc-btn--dark svc-btn--block" />
           </div>
@@ -71,7 +71,7 @@ export default function ConversionZone({ enquiry, onOpenDiscovery }) {
                 Book a Discovery Call{" "}
               </button>{" "}
               <p className="svc-discovery-contact">
-                Direct WhatsApp / Call: <a href="tel:+919503633029">+91 9503633029</a>
+                Direct WhatsApp / Call: <a href="tel:+971561566459">+971 56 156 6459</a>
               </p>
             </div>
           </aside>

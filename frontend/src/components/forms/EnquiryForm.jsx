@@ -7,9 +7,17 @@
  *   enquiry          the object useEnquirySubmit() (or the services page's useEnquiryForm()) returns
  *   buttonClassName  classes of the submit button, so it matches the page's own buttons
  */
+import { useState } from "react";
 import { alertClass, ariaInvalid } from "@/lib/formValidation";
+import { COUNTRY_CODES, DEFAULT_COUNTRY, countryByIso } from "./countryCodes";
+import EnquiryResultDialog from "./EnquiryResultDialog";
+import { OTHER_OPTION } from "./enquiryOptions";
 
 export default function EnquiryForm({ enquiry, buttonClassName }) {
+  const [countryIso, setCountryIso] = useState(DEFAULT_COUNTRY);
+  const [orgType, setOrgType] = useState(enquiry.organizationTypes[0]);
+  const country = countryByIso(countryIso);
+
   const {
     service,
     onServiceChange,
@@ -19,7 +27,10 @@ export default function EnquiryForm({ enquiry, buttonClassName }) {
     alert,
     sending,
     onSubmit,
+    dismissAlert,
   } = enquiry;
+  // Missing fields stay inline, next to the form; a sent enquiry (or a failed send) opens the popup.
+  const inlineAlert = alert?.type === "warning" && !alert.fallback ? alert : null;
 
   return (
     <form id="svcEnquiryForm" noValidate onSubmit={onSubmit} aria-busy={sending || undefined}>
@@ -45,7 +56,7 @@ export default function EnquiryForm({ enquiry, buttonClassName }) {
         </div>
         <div>
           <label htmlFor="enqEmail" className="svc-label">
-            Work Email{" "}
+            Your Email{" "}
             <span className="req" aria-hidden="true">
               *
             </span>
@@ -56,7 +67,7 @@ export default function EnquiryForm({ enquiry, buttonClassName }) {
             id="enqEmail"
             aria-invalid={ariaInvalid(invalid, "enqEmail")}
             name="email"
-            placeholder="name@organization.org"
+            placeholder="name@example.com"
             autoComplete="email"
             maxLength={254}
             required
@@ -69,18 +80,41 @@ export default function EnquiryForm({ enquiry, buttonClassName }) {
               *
             </span>
           </label>{" "}
-          <input
-            type="tel"
-            className="svc-input"
-            id="enqPhone"
-            aria-invalid={ariaInvalid(invalid, "enqPhone")}
-            name="phone"
-            defaultValue="+91 "
-            placeholder="+91 98XXXXXXXX"
-            autoComplete="tel"
-            maxLength={30}
-            required
-          />
+          <div className="svc-phone" data-invalid={ariaInvalid(invalid, "enqPhone")}>
+            {/* The real <select> sits invisibly over the flag + code, so keyboard type-ahead,
+                screen readers and the phone's own picker all work as on any select. */}
+            <div className="svc-phone-country">
+              <span className="svc-phone-country-face" aria-hidden="true">
+                <span className="svc-phone-flag">{country.flag}</span>
+                {country.dial}
+              </span>
+              <select
+                id="enqPhoneCountry"
+                name="phoneCountry"
+                aria-label="Country calling code"
+                value={countryIso}
+                onChange={(e) => setCountryIso(e.target.value)}
+              >
+                {COUNTRY_CODES.map((c) => (
+                  <option key={c.iso} value={c.iso}>
+                    {c.flag} {c.name} ({c.dial})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <input
+              type="tel"
+              className="svc-phone-number"
+              id="enqPhone"
+              aria-invalid={ariaInvalid(invalid, "enqPhone")}
+              name="phone"
+              placeholder="98765 43210"
+              autoComplete="tel-national"
+              inputMode="tel"
+              maxLength={20}
+              required
+            />
+          </div>
         </div>
         <div>
           <label htmlFor="enqOrg" className="svc-label">
@@ -105,13 +139,33 @@ export default function EnquiryForm({ enquiry, buttonClassName }) {
           <label htmlFor="enqOrgType" className="svc-label">
             Organization Type
           </label>{" "}
-          <select className="svc-input" id="enqOrgType" name="organizationType">
-            {organizationTypes.map((type) => (
+          <select
+            className="svc-input"
+            id="enqOrgType"
+            name="organizationType"
+            value={orgType}
+            onChange={(e) => setOrgType(e.target.value)}
+          >
+            {[...organizationTypes, OTHER_OPTION].map((type) => (
               <option key={type} value={type}>
                 {type}
               </option>
             ))}
           </select>
+          {orgType === OTHER_OPTION && (
+            <input
+              type="text"
+              className="svc-input svc-input--other"
+              id="enqOrgTypeOther"
+              name="organizationTypeOther"
+              aria-label="Organization type (please specify)"
+              aria-invalid={ariaInvalid(invalid, "enqOrgTypeOther")}
+              placeholder="Please specify your organization type"
+              maxLength={100}
+              required
+              autoFocus
+            />
+          )}
         </div>
         <div>
           <label htmlFor="enqService" className="svc-label">
@@ -124,12 +178,26 @@ export default function EnquiryForm({ enquiry, buttonClassName }) {
             value={service}
             onChange={onServiceChange}
           >
-            {serviceOptions.map((option) => (
+            {[...serviceOptions, OTHER_OPTION].map((option) => (
               <option key={option} value={option}>
                 {option}
               </option>
             ))}
           </select>
+          {service === OTHER_OPTION && (
+            <input
+              type="text"
+              className="svc-input svc-input--other"
+              id="enqServiceOther"
+              name="serviceOther"
+              aria-label="Service interested in (please specify)"
+              aria-invalid={ariaInvalid(invalid, "enqServiceOther")}
+              placeholder="Please specify the service you need"
+              maxLength={100}
+              required
+              autoFocus
+            />
+          )}
         </div>
         <div className="svc-field--full">
           <label htmlFor="enqDescription" className="svc-label">
@@ -150,26 +218,10 @@ export default function EnquiryForm({ enquiry, buttonClassName }) {
         <label htmlFor="enqWebsite">Website</label>
         <input type="text" id="enqWebsite" name="website" tabIndex={-1} autoComplete="off" />
       </div>
-      <div id="enqAlert" className={alertClass(alert)} role="alert" hidden={!alert}>
-        {alert?.type === "warning" && !alert.fallback && alert.message}
-        {alert?.fallback && (
-          <>
-            We couldn’t send your enquiry just now. Please try again, or send it to us directly:
-            <span className="svc-alert-actions">
-              <a href={alert.mailtoHref}>Send via Email</a>
-              <a href={alert.waHref} target="_blank" rel="noopener" className="is-wa">
-                Send via WhatsApp
-              </a>
-            </span>
-          </>
-        )}
-        {alert?.type === "success" && (
-          <>
-            <strong>Thank you, {alert.name}!</strong> Your enquiry for{" "}
-            <strong>{alert.service}</strong> has been received.
-          </>
-        )}
+      <div id="enqAlert" className={alertClass(inlineAlert)} role="alert" hidden={!inlineAlert}>
+        {inlineAlert?.message}
       </div>
+      <EnquiryResultDialog alert={inlineAlert ? null : alert} onClose={dismissAlert} />
       <div className="svc-form-footer">
         <button type="submit" className={buttonClassName} disabled={sending}>
           {" "}
