@@ -1,0 +1,16 @@
+# Keep the build context small and free of local/secret files
+node_modules
+dist
+dist-ssr
+coverage
+test-results
+playwright-report
+.env.local
+.env.*.local
+*.log
+.DS_Store
+.vscode
+.idea
+.git
+Dockerfile
+.dockerignore

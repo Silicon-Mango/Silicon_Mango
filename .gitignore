@@ -18,3 +18,6 @@ playwright-report/
 # Local env overrides (frontend/.env holds public defaults and is committed)
 .env.local
 .env.*.local
+
+# Docker Compose settings and secrets (root only)
+/.env

@@ -9,6 +9,7 @@ built as a **React** single-page app. Form submissions will be handled by a **Fa
 | Frontend | React 19 · Vite 8 · React Router 7 · JavaScript (JSX) |
 | Motion | `motion` · `lenis` (smooth scrolling) |
 | Quality | ESLint 9 (flat config) · Prettier |
+| Deployment | Docker (multi-stage: Node build → Nginx) · Docker Compose |
 | Backend (phase 2) | FastAPI · PostgreSQL · SQLAlchemy 2 · Alembic |
 
 ---
@@ -22,7 +23,7 @@ built as a **React** single-page app. Form submissions will be handled by a **Fa
 - [Architecture](#architecture)
 - [Conventions](#conventions)
 - [Environment variables](#environment-variables)
-- [Deployment](#deployment)
+- [Deployment (Docker)](#deployment-docker)
 - [Backend (phase 2)](#backend-phase-2)
 - [Roadmap](#roadmap)
 
@@ -69,7 +70,17 @@ Run from `frontend/`:
 ## Project structure
 
 ```
+Silicon_Mango/
+├── docker-compose.yml          Production stack (frontend now; backend + db in phase 2)
+├── README.md
+└── frontend/                   React app (below)
+```
+
+```
 frontend/
+├── Dockerfile                  Multi-stage image: Node build → Nginx (non-root, port 8080)
+├── nginx.conf                  Nginx config used inside the image
+├── .dockerignore
 ├── index.html                  App shell (fonts, Google tag, <!--page-meta--> marker)
 ├── vite.config.js              Vite + React, "@" alias to src/, /api dev proxy
 ├── plugins/pageMetaPlugin.js   Writes each page's <head> into its own HTML file at build time
@@ -144,37 +155,57 @@ on each client-side route change.
 | `VITE_API_BASE_URL` | `/api` | Base URL for backend calls (phase 2) |
 | `VITE_API_PROXY_TARGET` | `http://localhost:8000` | Where `npm run dev` proxies `/api` (FastAPI dev server) |
 
-## Deployment
+## Deployment (Docker)
 
-`npm run build` produces a fully static `frontend/dist/` that any static host or Nginx can serve.
-Each page is a real `.html` file, so no SPA rewrite rules are needed.
+Production runs the site in Docker. The image is built in two stages:
 
-Example Nginx config with the API on the same domain (which avoids CORS):
+1. **Build** (`node:22-alpine`): `npm ci` and `npm run build`.
+2. **Runtime** (`nginxinc/nginx-unprivileged:stable-alpine`): Nginx serves `dist/` as a non-root
+   user on port **8080**. The final image has no Node, source code or `node_modules`.
 
-```nginx
-server {
-    server_name siliconmango.com www.siliconmango.com;
-    root /var/www/silicon-mango/dist;
+Nginx (`frontend/nginx.conf`) serves each page as its own `.html` file, so no SPA rewrite rules are
+needed. Unknown URLs get `404.html` with a 404 status. Hashed files in `/assets/` are cached for a
+year, images for a week, and HTML is always revalidated so a new deploy shows up immediately.
+`/healthz` answers `ok` and is used by the image's `HEALTHCHECK`.
 
-    location / {
-        try_files $uri $uri/ =404;
-        error_page 404 /404.html;
-    }
+### With Docker Compose (recommended)
 
-    # Hashed build assets can be cached forever
-    location /assets/ {
-        add_header Cache-Control "public, max-age=31536000, immutable";
-    }
+From the repo root:
 
-    # FastAPI (phase 2)
-    location /api/ {
-        proxy_pass http://127.0.0.1:8000/;
-        proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
-}
+```bash
+docker compose up -d --build        # build and start; site on http://localhost:8080
+docker compose logs -f frontend     # follow logs
+docker compose down                 # stop
 ```
+
+### With plain Docker
+
+```bash
+docker build -t silicon-mango-frontend ./frontend
+docker run -d --name silicon-mango-frontend -p 8080:8080 --restart unless-stopped silicon-mango-frontend
+```
+
+### Configuration
+
+Vite bakes `VITE_*` values into the build, so they are **build-time** settings: change them and
+rebuild the image. Without overrides, the defaults in `frontend/.env` are used.
+
+Docker Compose reads optional settings from a `.env` file in the repo root (git-ignored):
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `FRONTEND_PORT` | `8080` | Host port the site is published on |
+| `VITE_GTAG_ID` | value in `frontend/.env` | Override the Google tag ID at build time |
+| `VITE_API_BASE_URL` | value in `frontend/.env` | Override the API base URL at build time |
+
+With plain Docker, pass the same overrides as build args:
+`docker build --build-arg VITE_GTAG_ID=... -t silicon-mango-frontend ./frontend`.
+
+### HTTPS
+
+The container serves plain HTTP. In production, put it behind the server's reverse proxy or load
+balancer (Nginx, Traefik, Caddy, a cloud load balancer), which handles TLS and the domain, and
+forwards traffic to the container's port.
 
 ## Backend (phase 2)
 
@@ -220,6 +251,12 @@ Frontend side:
   sends JSON and maps API errors to the forms' existing alert messages.
 - Replace each `Phase 2:` function with a call to it.
 - Run FastAPI on `:8000` locally. The dev server already proxies `/api`.
+
+Docker side: `docker-compose.yml` already contains commented-out `backend` (FastAPI) and `db`
+(PostgreSQL 17, with a named volume and health check) services, and `frontend/nginx.conf` contains a
+commented-out `/api/` proxy to `backend:8000`. Uncomment both once `backend/` exists, and set
+`POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_DB` in the root `.env`. The browser then calls the
+API on the same domain, so no CORS setup is needed in production.
 
 ## Roadmap
 
