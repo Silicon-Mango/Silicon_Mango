@@ -38,6 +38,20 @@ const ICONS = {
     </>
   ),
   x: <path d="M18 6 6 18M6 6l12 12" />,
+  users: (
+    <>
+      <circle cx="9" cy="8" r="4" />
+      <path d="M1 21a8 8 0 0 1 16 0" />
+      <path d="M16 3.13a4 4 0 0 1 0 7.75M23 21a8 8 0 0 0-5-7.4" />
+    </>
+  ),
+  plus: <path d="M12 5v14M5 12h14" />,
+  lock: (
+    <>
+      <rect x="4" y="11" width="16" height="10" rx="2" />
+      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+    </>
+  ),
   mail: (
     <>
       <rect x="2" y="4" width="20" height="16" rx="2" />

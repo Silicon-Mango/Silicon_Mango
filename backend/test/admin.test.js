@@ -61,6 +61,7 @@ describe("enquiries + admin API", { skip: !DATABASE_URL && "TEST_DATABASE_URL no
       passwordVersion: passwordVersion(stored),
       jwtKey: jwtKey(JWT_SECRET),
       cookieSecure: true,
+      passwordCost: { N: 1024, r: 8, p: 1 },
     };
     app = await buildApp({
       pool,
@@ -79,7 +80,7 @@ describe("enquiries + admin API", { skip: !DATABASE_URL && "TEST_DATABASE_URL no
 
   beforeEach(async () => {
     clock = START;
-    await pool.query("TRUNCATE enquiries, discovery_calls");
+    await pool.query("TRUNCATE enquiries, discovery_calls, admin_users");
   });
 
   const submit = (body) => app.inject({ method: "POST", url: "/api/v1/enquiries", body });
@@ -201,7 +202,12 @@ describe("enquiries + admin API", { skip: !DATABASE_URL && "TEST_DATABASE_URL no
 
       const me = await as(cookie)("GET", "/api/v1/admin/me");
       assert.equal(me.statusCode, 200);
-      assert.deepEqual(me.json(), { username: "admin" });
+      assert.deepEqual(me.json(), {
+        username: "admin",
+        superAdmin: true,
+        permissions: ["enquiries", "discovery_calls"],
+        mustChangePassword: false,
+      });
       assert.equal(me.headers["cache-control"], "no-store");
     });
 
@@ -361,6 +367,257 @@ describe("enquiries + admin API", { skip: !DATABASE_URL && "TEST_DATABASE_URL no
       assert.match(lines[1], /"'=HYPERLINK\(1\)"/);
       assert.match(lines[1], /"Say ""hi"""/);
       assert.match(lines[1], /"\+91 98765 43210"/);
+    });
+  });
+
+  describe("managing admins", () => {
+    const OTHER_PASSWORD = "another long password";
+    const superApi = async () => as((await login()).cookie);
+
+    const OWN_PASSWORD = "priya chose this one";
+
+    /** Signs in with the password the super admin gave, then sets their own (first sign-in). */
+    async function firstSignIn(email = "priya@example.org") {
+      const given = await login(email, OTHER_PASSWORD);
+      const res = await as(given.cookie)("POST", "/api/v1/admin/me/password", {
+        currentPassword: OTHER_PASSWORD,
+        newPassword: OWN_PASSWORD,
+      });
+      assert.equal(res.statusCode, 204);
+      const token = readCookie(res.headers["set-cookie"].split(";")[0], COOKIE);
+      return as(`${COOKIE}=${token}`);
+    }
+
+    async function addAdmin(api, body = {}) {
+      return api("POST", "/api/v1/admin/users", {
+        email: "Priya@Example.org",
+        password: OTHER_PASSWORD,
+        permissions: ["enquiries"],
+        ...body,
+      });
+    }
+
+    it("adds an admin who sees only the menus given", async () => {
+      const api = await superApi();
+      const created = await addAdmin(api);
+      assert.equal(created.statusCode, 201);
+      const user = created.json();
+      assert.equal(user.email, "priya@example.org");
+      assert.deepEqual(user.permissions, ["enquiries"]);
+      assert.equal(user.lastLoginAt, null);
+      assert.equal("passwordHash" in user, false);
+
+      const list = (await api("GET", "/api/v1/admin/users")).json();
+      assert.deepEqual(list.superAdmin, { email: "admin" });
+      assert.deepEqual(
+        list.items.map((u) => u.email),
+        ["priya@example.org"],
+      );
+
+      assert.equal((await login("PRIYA@example.org", OTHER_PASSWORD)).res.statusCode, 204);
+      const p = await firstSignIn();
+      assert.deepEqual((await p("GET", "/api/v1/admin/me")).json(), {
+        username: "priya@example.org",
+        superAdmin: false,
+        permissions: ["enquiries"],
+        mustChangePassword: false,
+      });
+      assert.equal((await p("GET", "/api/v1/admin/enquiries")).statusCode, 200);
+      assert.equal((await p("GET", "/api/v1/admin/enquiries/export.csv")).statusCode, 200);
+      assert.equal((await p("GET", "/api/v1/admin/discovery-calls")).statusCode, 403);
+      assert.equal((await p("GET", "/api/v1/admin/users")).statusCode, 403);
+      // Forbidden before the body is even validated.
+      assert.equal((await p("POST", "/api/v1/admin/users", {})).statusCode, 403);
+      assert.equal((await addAdmin(p, { email: "x@example.org" })).statusCode, 403);
+
+      const after = (await api("GET", "/api/v1/admin/users")).json();
+      assert.ok(after.items[0].lastLoginAt);
+    });
+
+    it("refuses a wrong password, bad input and duplicate emails", async () => {
+      const api = await superApi();
+      await addAdmin(api);
+      assert.equal((await login("priya@example.org", "wrong password!!")).res.statusCode, 401);
+      assert.equal((await login("nobody@example.org", OTHER_PASSWORD)).res.statusCode, 401);
+      // The super admin's password doesn't open an unknown email either.
+      assert.equal((await login("nobody@example.org", PASSWORD)).res.statusCode, 401);
+
+      assert.equal((await addAdmin(api)).statusCode, 409);
+      assert.equal((await addAdmin(api, { email: " ADMIN " })).statusCode, 409);
+      assert.equal((await addAdmin(api, { email: "not-an-email" })).statusCode, 400);
+      assert.equal(
+        (await addAdmin(api, { email: "a@example.org", password: "short" })).statusCode,
+        400,
+      );
+      assert.equal(
+        (await addAdmin(api, { email: "a@example.org", permissions: ["admins"] })).statusCode,
+        400,
+      );
+    });
+
+    it("changes permissions at once, and signs out on a new password", async () => {
+      const api = await superApi();
+      const { id } = (await addAdmin(api)).json();
+      const p = await firstSignIn();
+
+      const patched = await api("PATCH", `/api/v1/admin/users/${id}`, {
+        permissions: ["discovery_calls"],
+      });
+      assert.equal(patched.statusCode, 200);
+      assert.deepEqual(patched.json().permissions, ["discovery_calls"]);
+      // Same session, new permissions.
+      assert.equal((await p("GET", "/api/v1/admin/enquiries")).statusCode, 403);
+      assert.equal((await p("GET", "/api/v1/admin/discovery-calls")).statusCode, 200);
+
+      // Saving the same email keeps the session.
+      await api("PATCH", `/api/v1/admin/users/${id}`, { email: "priya@example.org" });
+      assert.equal((await p("GET", "/api/v1/admin/me")).statusCode, 200);
+
+      await api("PATCH", `/api/v1/admin/users/${id}`, { password: "a brand new password" });
+      assert.equal((await p("GET", "/api/v1/admin/me")).statusCode, 401);
+      assert.equal((await login("priya@example.org", OTHER_PASSWORD)).res.statusCode, 401);
+      assert.equal((await login("priya@example.org", "a brand new password")).res.statusCode, 204);
+
+      assert.equal((await api("PATCH", `/api/v1/admin/users/${id}`, {})).statusCode, 400);
+      assert.equal(
+        (
+          await api("PATCH", "/api/v1/admin/users/00000000-0000-0000-0000-000000000000", {
+            permissions: [],
+          })
+        ).statusCode,
+        404,
+      );
+    });
+
+    it("signs out on a new email and when deleted", async () => {
+      const api = await superApi();
+      const { id } = (await addAdmin(api)).json();
+      let p = as((await login("priya@example.org", OTHER_PASSWORD)).cookie);
+      await api("PATCH", `/api/v1/admin/users/${id}`, { email: "priya.k@example.org" });
+      assert.equal((await p("GET", "/api/v1/admin/me")).statusCode, 401);
+
+      p = as((await login("priya.k@example.org", OTHER_PASSWORD)).cookie);
+      assert.equal((await api("DELETE", `/api/v1/admin/users/${id}`)).statusCode, 204);
+      assert.equal((await p("GET", "/api/v1/admin/me")).statusCode, 401);
+      assert.equal((await login("priya.k@example.org", OTHER_PASSWORD)).res.statusCode, 401);
+      assert.equal((await api("DELETE", `/api/v1/admin/users/${id}`)).statusCode, 404);
+    });
+
+    it("lets an admin change their own password", async () => {
+      const api = await superApi();
+      await addAdmin(api);
+      const here = await login("priya@example.org", OTHER_PASSWORD);
+      const elsewhere = as((await login("priya@example.org", OTHER_PASSWORD)).cookie);
+      const p = as(here.cookie);
+      const change = (body) => p("POST", "/api/v1/admin/me/password", body);
+
+      assert.equal(
+        (
+          await change({ currentPassword: "not it at all", newPassword: "my own new password" })
+        ).json().error,
+        "wrong_password",
+      );
+      assert.equal(
+        (await change({ currentPassword: OTHER_PASSWORD, newPassword: OTHER_PASSWORD })).json()
+          .error,
+        "same_password",
+      );
+      assert.equal(
+        (await change({ currentPassword: OTHER_PASSWORD, newPassword: "short" })).statusCode,
+        400,
+      );
+      // Nothing changed yet: both sessions still work.
+      assert.equal((await elsewhere("GET", "/api/v1/admin/me")).statusCode, 200);
+
+      const ok = await change({
+        currentPassword: OTHER_PASSWORD,
+        newPassword: "my own new password",
+      });
+      assert.equal(ok.statusCode, 204);
+      const fresh = readCookie(ok.headers["set-cookie"].split(";")[0], COOKIE);
+      assert.ok(fresh);
+      assert.match(ok.headers["set-cookie"], /HttpOnly/);
+
+      // The other browser is signed out; this one carries on with the new cookie.
+      assert.equal((await elsewhere("GET", "/api/v1/admin/me")).statusCode, 401);
+      assert.equal((await p("GET", "/api/v1/admin/me")).statusCode, 401);
+      assert.equal((await as(`${COOKIE}=${fresh}`)("GET", "/api/v1/admin/me")).statusCode, 200);
+
+      assert.equal((await login("priya@example.org", OTHER_PASSWORD)).res.statusCode, 401);
+      assert.equal((await login("priya@example.org", "my own new password")).res.statusCode, 204);
+    });
+
+    it("makes a new admin set their own password before anything else", async () => {
+      const api = await superApi();
+      const { id } = (
+        await addAdmin(api, { permissions: ["enquiries", "discovery_calls"] })
+      ).json();
+      assert.equal(
+        (await api("GET", "/api/v1/admin/users")).json().items[0].mustChangePassword,
+        true,
+      );
+
+      const given = as((await login("priya@example.org", OTHER_PASSWORD)).cookie);
+      const me = (await given("GET", "/api/v1/admin/me")).json();
+      assert.equal(me.mustChangePassword, true);
+      for (const [method, url] of [
+        ["GET", "/api/v1/admin/enquiries"],
+        ["GET", "/api/v1/admin/enquiries/export.csv"],
+        ["GET", "/api/v1/admin/discovery-calls"],
+        ["PATCH", "/api/v1/admin/enquiries/00000000-0000-0000-0000-000000000000"],
+      ]) {
+        const res = await given(method, url, method === "PATCH" ? { status: "new" } : undefined);
+        assert.equal(res.statusCode, 403, `${method} ${url}`);
+        assert.equal(res.json().error, "password_change_required");
+      }
+
+      const own = await firstSignIn();
+      assert.equal((await own("GET", "/api/v1/admin/me")).json().mustChangePassword, false);
+      assert.equal((await own("GET", "/api/v1/admin/enquiries")).statusCode, 200);
+      assert.equal((await own("GET", "/api/v1/admin/discovery-calls")).statusCode, 200);
+      assert.equal(
+        (await api("GET", "/api/v1/admin/users")).json().items[0].mustChangePassword,
+        false,
+      );
+
+      // The password they were given no longer works; their own does.
+      assert.equal((await login("priya@example.org", OTHER_PASSWORD)).res.statusCode, 401);
+      assert.equal((await login("priya@example.org", OWN_PASSWORD)).res.statusCode, 204);
+
+      // Changing permissions or email doesn't ask again; a password reset by the super admin does.
+      await api("PATCH", `/api/v1/admin/users/${id}`, { permissions: ["enquiries"] });
+      const after = as((await login("priya@example.org", OWN_PASSWORD)).cookie);
+      assert.equal((await after("GET", "/api/v1/admin/enquiries")).statusCode, 200);
+      await api("PATCH", `/api/v1/admin/users/${id}`, { password: "reset by the super admin" });
+      const reset = as((await login("priya@example.org", "reset by the super admin")).cookie);
+      assert.equal((await reset("GET", "/api/v1/admin/me")).json().mustChangePassword, true);
+      assert.equal((await reset("GET", "/api/v1/admin/enquiries")).statusCode, 403);
+    });
+
+    it("leaves the super admin's password to the server settings", async () => {
+      const api = await superApi();
+      const res = await api("POST", "/api/v1/admin/me/password", {
+        currentPassword: PASSWORD,
+        newPassword: "a different password",
+      });
+      assert.equal(res.statusCode, 409);
+      assert.equal(res.json().error, "managed_by_server");
+    });
+
+    it("needs a session to change a password", async () => {
+      const res = await as(null)("POST", "/api/v1/admin/me/password", {
+        currentPassword: "x",
+        newPassword: "a long enough password",
+      });
+      assert.equal(res.statusCode, 401);
+    });
+
+    it("an admin with no permissions can sign in but open nothing", async () => {
+      const api = await superApi();
+      await addAdmin(api, { permissions: [] });
+      const p = await firstSignIn();
+      assert.deepEqual((await p("GET", "/api/v1/admin/me")).json().permissions, []);
+      assert.equal((await p("GET", "/api/v1/admin/enquiries")).statusCode, 403);
     });
   });
 

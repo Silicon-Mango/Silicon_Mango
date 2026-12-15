@@ -38,7 +38,7 @@ built as a **React** single-page app. Form submissions and discovery-call bookin
 | `/about` | About Us | |
 | `/blog` | Blog | Minimal layout with the shared header and footer |
 | `/contact` | Contact Us | Minimal layout with the shared header and footer; the same enquiry form as the services page |
-| `/admin` | Admin panel | Sign-in, then enquiries and discovery-call bookings. Not linked, never indexed (see [Admin panel](#admin-panel)) |
+| `/admin` | Admin panel | Sign-in, then enquiries, discovery-call bookings and (super admin) admins with per-menu access. Not linked, never indexed (see [Admin panel](#admin-panel)) |
 
 The old `.html` addresses redirect permanently (301) to the clean ones, keeping any `#section`:
 `/services.html` → `/services`, and so on, and `/index.html` → `/`. `/intro.html` redirects to
@@ -347,17 +347,31 @@ when a bot fills it in, the API answers 201 and stores nothing.
 
 ### Admin panel
 
-`/admin` on the same domain and port as the site. One account, set on the server; nobody can
-register.
+`/admin` on the same domain and port as the site. Nobody can register: the **super admin** account
+is set on the server, and the super admin adds the other admins from the panel.
 
 - **Enquiries**: newest first, a left amber bar on new ones. Filter by status (New / Contacted /
   Closed, with counts), search name, email, phone, organization and description, and export the
   current filter as CSV (opens in Excel; times in IST). Click a row for the full enquiry, quick
   Email / Call / WhatsApp buttons, the status and internal notes, and delete (for spam).
 - **Discovery calls**: bookings with slot (IST), contact, status and the Meet link (read-only).
+- **Admins** (super admin only): add an admin with an email and password, tick the menus they may
+  open (Enquiries, Discovery calls), change their email, password or menus later, or remove them.
+  An admin sees only their menus, and the API refuses the rest (403). Menu changes apply on the
+  admin's next request; a new email or password, or removal, signs them out at once. Passwords are
+  stored as scrypt hashes in the `admin_users` table (at least 12 characters; the panel can
+  generate one).
+- **First sign-in**: a password the super admin sets (new admin, or a reset) is temporary. Signing
+  in with it shows only "Set your password" (the given password, then their own, twice); the API
+  answers 403 `password_change_required` to everything else until then. Admins lists who hasn't
+  done it yet. Changing an admin's email or menus doesn't ask again.
+- **Change password** (added admins, in the sidebar): needs the current password; signs that admin
+  out on every other device and keeps this one signed in. Limited to 10 tries per 15 minutes per
+  IP. The super admin's password is changed in the server settings instead. The super admin's own email can't be reused, and that account can't be edited or
+  removed from the panel.
 - Works on phones: the tables turn into cards.
 
-**Setting the account** (in `backend/`):
+**Setting the super admin account** (in `backend/`):
 
 ```bash
 npm run admin:hash-password     # asks for the password twice; at least 12 characters
@@ -372,11 +386,14 @@ can create valid tokens, so the production one stays on the server only.
 
 **How sign-in works**: the password is checked against the scrypt hash in constant time, at most 10
 attempts per 15 minutes per IP. A successful sign-in returns a **JWT** (HS256, signed with
-`ADMIN_JWT_SECRET`, valid 12 hours; claims `sub`, `iss`, `aud`, `iat`, `exp`, `jti` and `pwv`, a
-fingerprint of the password hash). The token travels in a cookie (`sm_admin_token`: HttpOnly,
+`ADMIN_JWT_SECRET`, valid 12 hours; claims `sub`, `iss`, `aud`, `iat`, `exp`, `jti`, plus `pwv`, a
+fingerprint of the password hash, for the super admin, or `uid` and `sv`, the account id and its
+session version, for an added admin). The token travels in a cookie (`sm_admin_token`: HttpOnly,
 SameSite=Strict, Secure in production, sent only to `/api/v1/admin`), not in `localStorage`, so page
 scripts can never read it. Every `/api/v1/admin` route verifies the token itself (only HS256 is
-accepted; signature, issuer, audience, expiry, username and password fingerprint must all match);
+accepted; signature, issuer, audience and expiry, then the account: the super admin's username and
+password fingerprint, or an added admin's row, which must still exist with the same email and
+session version, and whose menus are read fresh on every request);
 the page is only a view. SameSite=Strict means the browser never sends the cookie on a request
 another site starts, which is the CSRF protection.
 
@@ -384,7 +401,8 @@ If sign-in succeeds but the browser drops the `Secure` cookie (plain `http://` o
 `localhost`), the sign-in form says so instead of failing silently.
 
 Tokens are stateless, so signing out removes the cookie from that browser only. To end every
-session at once: change the password (new hash) or set a new `ADMIN_JWT_SECRET`, then restart.
+session at once: change the password (new hash) or set a new `ADMIN_JWT_SECRET`, then restart. To
+end one added admin's sessions, give them a new password in Admins (or remove them).
 `/admin` and the API answer with `noindex` and the page is not tracked by Google Analytics.
 
 `ADMIN_COOKIE_SECURE` (default `true` in production): the browser then sends the cookie over HTTPS
@@ -396,12 +414,20 @@ test.
 |---|---|
 | `POST /api/v1/admin/login` | `{ username, password }` → 204 and the JWT cookie; 401 `invalid_credentials` |
 | `POST /api/v1/admin/logout` | Clears the cookie |
-| `GET /api/v1/admin/me` | `{ username }`, or 401 |
+| `GET /api/v1/admin/me` | `{ username, superAdmin, permissions, mustChangePassword }`, or 401 |
+| `POST /api/v1/admin/me/password` | Added admins: `{ currentPassword, newPassword }` → 204 and a fresh cookie; 400 `wrong_password` / `same_password`; 409 `managed_by_server` for the super admin |
 | `GET /api/v1/admin/enquiries?status=&q=&page=&pageSize=` | One page (newest first) with `total` and per-status `counts` |
 | `GET /api/v1/admin/enquiries/export.csv?status=&q=` | CSV download (cells that a spreadsheet would run as formulas are escaped) |
 | `PATCH /api/v1/admin/enquiries/:id` | `{ status?, notes? }`; status is `new`, `contacted` or `closed` |
 | `DELETE /api/v1/admin/enquiries/:id` | Deletes one enquiry |
 | `GET /api/v1/admin/discovery-calls?status=&q=&page=&pageSize=` | Bookings, latest slot first |
+| `GET /api/v1/admin/users` | Super admin: `{ superAdmin: { email }, items }`, the added admins |
+| `POST /api/v1/admin/users` | Super admin: `{ email, password, permissions }` → 201; 409 `email_taken` |
+| `PATCH /api/v1/admin/users/:id` | Super admin: `{ email?, password?, permissions? }` |
+| `DELETE /api/v1/admin/users/:id` | Super admin: removes an admin |
+
+The enquiry routes need the `enquiries` permission and the discovery-call route `discovery_calls`;
+without it they answer 403 `forbidden`. The super admin has every permission.
 
 Without the three `ADMIN_*` values (allowed in development only) every admin route
 answers 503 `admin_not_configured` and the page says so.
@@ -554,7 +580,7 @@ Backend environment variables:
 | `GOOGLE_CALENDAR_ID` | `primary` | Calendar that receives bookings |
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD_HASH` / `ADMIN_JWT_SECRET` | — (required in production) | Admin panel account (`npm run admin:hash-password`) and JWT signing secret (`npm run admin:jwt-secret`, at least 32 characters) |
 | `ADMIN_COOKIE_SECURE` | `true` in production, else `false` | Admin cookie over HTTPS only |
-| `TRUST_PROXY` | `false` | `true` behind Nginx, so rate limits use the visitor's IP |
+| `TRUST_PROXY` | `false` | `true` behind Nginx (trusts proxies on private addresses only), so rate limits use the visitor's IP. With another proxy in front (e.g. Cloudflare), list its ranges too: `uniquelocal,loopback,<CIDR>,…` |
 | `LOG_LEVEL` | `info` | Pino log level |
 
 Limits per IP: 120 requests a minute overall, 5 booking attempts per 15 minutes, 10 enquiries an

@@ -1,7 +1,8 @@
 /* Startup settings: what production accepts and refuses. */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { ConfigError, loadConfig } from "../src/config.js";
+import Fastify from "fastify";
+import { ConfigError, PRIVATE_PROXIES, loadConfig } from "../src/config.js";
 
 const HASH = "scrypt:16384:8:1:WEsYhMSVVb1T2tcWuVBhPw:dYQI79hKFiG-W1SfFsK1TLalTFVAMbFS_UfDNGZDPXE";
 const production = {
@@ -52,5 +53,34 @@ describe("config", () => {
     const config = loadConfig({ DATABASE_URL: "postgresql://localhost/silicon_mango" });
     assert.equal(config.admin, null);
     assert.equal(config.google, null);
+  });
+
+  it("trusts only private proxies for the visitor's IP", async () => {
+    assert.equal(loadConfig(production).trustProxy, false);
+    assert.equal(loadConfig({ ...production, TRUST_PROXY: "true" }).trustProxy, PRIVATE_PROXIES);
+    assert.equal(
+      loadConfig({ ...production, TRUST_PROXY: "uniquelocal, 173.245.48.0/20" }).trustProxy,
+      "uniquelocal,173.245.48.0/20",
+    );
+    assert.throws(() => loadConfig({ ...production, TRUST_PROXY: "everyone" }), /TRUST_PROXY/);
+
+    // Nginx (on the Docker network) appends the visitor's address to whatever X-Forwarded-For the
+    // visitor sent; the made-up first entry must not become the IP that rate limits count.
+    const app = Fastify({
+      trustProxy: loadConfig({ ...production, TRUST_PROXY: "true" }).trustProxy,
+    });
+    app.get("/", (req) => req.ip);
+    const ip = async (xff) =>
+      (
+        await app.inject({
+          url: "/",
+          remoteAddress: "172.18.0.3",
+          headers: { "x-forwarded-for": xff },
+        })
+      ).body;
+    assert.equal(await ip("203.0.113.9"), "203.0.113.9");
+    assert.equal(await ip("6.6.6.6, 203.0.113.9"), "203.0.113.9");
+    assert.equal(await ip("10.0.0.1, 203.0.113.9"), "203.0.113.9");
+    await app.close();
   });
 });

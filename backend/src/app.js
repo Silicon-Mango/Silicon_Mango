@@ -5,11 +5,13 @@
  *             logs through the app's logger, or null: discovery call booking switched off (503)
  *   now       () => Date
  *   rateLimit false turns rate limiting off (tests send every request from one address)
- *   admin     { username, passwordHash, passwordVersion, jwtKey, cookieSecure } from config, or
- *             null (admin panel off)
+ *   admin     { username, passwordHash, passwordVersion, jwtKey, cookieSecure, passwordCost? } from
+ *             config, or null (admin panel off). username / passwordHash are the super admin;
+ *             passwordCost (scrypt N, r, p) is for hashing added admins' passwords (tests lower it)
  */
 import Fastify from "fastify";
 import rateLimit from "@fastify/rate-limit";
+import { createAdminUserRepo } from "./db/adminUsers.js";
 import { createDiscoveryCallRepo } from "./db/discoveryCalls.js";
 import { createEnquiryRepo } from "./db/enquiries.js";
 import adminRoutes from "./routes/v1/admin.js";
@@ -65,6 +67,7 @@ export async function buildApp({
         admin,
         enquiries,
         discoveryCalls: repo,
+        adminUsers: createAdminUserRepo(pool),
         now,
       });
     },

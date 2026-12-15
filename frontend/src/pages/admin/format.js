@@ -52,4 +52,15 @@ export const ENQUIRY_STATUSES = [
   { value: "closed", label: "Closed" },
 ];
 
+/** Menus the super admin can give an admin (backend/src/schemas/adminUsers.js PERMISSIONS). */
+export const PERMISSIONS = [
+  {
+    value: "enquiries",
+    label: "Enquiries",
+    hint: "View, update, delete and export enquiries",
+  },
+  { value: "discovery_calls", label: "Discovery calls", hint: "View discovery call bookings" },
+];
+export const PERMISSION_LABELS = Object.fromEntries(PERMISSIONS.map((p) => [p.value, p.label]));
+
 export const SOURCE_LABELS = { services: "Services page", contact: "Contact page" };

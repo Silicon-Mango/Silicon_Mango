@@ -1,5 +1,6 @@
 /*
- * Admin panel (/admin): sign-in, then the form submissions (enquiries and discovery calls).
+ * Admin panel (/admin): sign-in, then the menus the signed-in admin may see (enquiries, discovery
+ * calls; the super admin also manages the other admins).
  * Not linked from the site and never indexed (robots noindex in seo/pageMeta.js). Everything it
  * shows comes from the backend's /api/v1/admin routes, which check the session themselves.
  */
@@ -9,6 +10,7 @@ import { useDocumentClass } from "@/hooks/useDocumentClass";
 import adminCss from "@/styles/pages/admin.css?inline";
 import AdminDashboard from "./AdminDashboard";
 import AdminLogin from "./AdminLogin";
+import FirstPasswordScreen from "./FirstPasswordScreen";
 import { adminApi } from "./adminApi";
 
 const NOT_CONFIGURED =
@@ -26,7 +28,7 @@ export default function AdminPage() {
       .me()
       .then((res) => {
         if (!alive) return;
-        if (res.ok) setSession({ phase: "signedIn", username: res.data.username });
+        if (res.ok) setSession({ phase: "signedIn", me: res.data });
         else if (res.status === 503) setSession({ phase: "signedOut", notice: NOT_CONFIGURED });
         else setSession({ phase: "signedOut" });
       })
@@ -36,10 +38,19 @@ export default function AdminPage() {
     };
   }, []);
 
-  const onSignedIn = useCallback((username) => setSession({ phase: "signedIn", username }), []);
+  // me: { username, superAdmin, permissions } from GET /admin/me
+  const onSignedIn = useCallback((me) => setSession({ phase: "signedIn", me }), []);
   const onSessionEnded = useCallback(
     () =>
       setSession({ phase: "signedOut", notice: "Your session has ended. Please sign in again." }),
+    [],
+  );
+  // Own password set: the panel opens without asking the server again.
+  const onPasswordSet = useCallback(
+    () =>
+      setSession((s) =>
+        s.phase === "signedIn" ? { ...s, me: { ...s.me, mustChangePassword: false } } : s,
+      ),
     [],
   );
   const onSignOut = useCallback(async () => {
@@ -59,12 +70,16 @@ export default function AdminPage() {
       {session.phase === "signedOut" && (
         <AdminLogin notice={session.notice} onSignedIn={onSignedIn} />
       )}
-      {session.phase === "signedIn" && (
-        <AdminDashboard
-          username={session.username}
+      {session.phase === "signedIn" && session.me.mustChangePassword && (
+        <FirstPasswordScreen
+          username={session.me.username}
+          onDone={onPasswordSet}
           onSignOut={onSignOut}
           onSessionEnded={onSessionEnded}
         />
+      )}
+      {session.phase === "signedIn" && !session.me.mustChangePassword && (
+        <AdminDashboard me={session.me} onSignOut={onSignOut} onSessionEnded={onSessionEnded} />
       )}
     </>
   );

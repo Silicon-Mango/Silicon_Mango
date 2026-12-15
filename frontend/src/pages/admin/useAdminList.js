@@ -6,7 +6,7 @@
  *   list.data / list.error / list.loading / list.reload()
  */
 import { useCallback, useEffect, useState } from "react";
-import { SessionEnded } from "./adminApi";
+import { Forbidden, ServerError, SessionEnded } from "./adminApi";
 
 export function useAdminList(fetcher, params, onSessionEnded) {
   const paramsKey = JSON.stringify(params);
@@ -27,7 +27,12 @@ export function useAdminList(fetcher, params, onSessionEnded) {
         setResult((prev) => ({
           key: requestKey,
           data: prev.data,
-          error: "Couldn’t load the list. Check your connection and try again.",
+          error:
+            err instanceof Forbidden
+              ? "You no longer have access to this section. Reload the page to see your menus."
+              : err instanceof ServerError
+                ? "The server couldn’t load this list. Try again, or check the API logs."
+                : "Couldn’t load the list. Check your connection and try again.",
         }));
       });
     return () => controller.abort();

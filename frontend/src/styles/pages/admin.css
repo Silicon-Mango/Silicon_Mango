@@ -3,7 +3,7 @@
 
 /* ==========================================================================
    Admin panel (/admin). Inter throughout; the sign-in's ember palette (deep
-   maroon to red-orange) on warm off-white surfaces, amber for "new". Mounted only while the
+   maroon to red-orange) on white, like the sign-in page, amber for "new". Mounted only while the
    admin page is open (PageStyles), so nothing here reaches the public pages.
    ========================================================================== */
 
@@ -27,7 +27,7 @@ body.adm-body {
 
   margin: 0;
   min-height: 100vh;
-  background: var(--bg);
+  background: var(--surface);
   color: var(--ink);
   font-family:
     "Inter",
@@ -642,7 +642,7 @@ body.adm-body {
   transition: background-color 0.12s;
 }
 .adm-table tbody tr:hover {
-  background: var(--surface);
+  background: var(--bg);
 }
 /* New / upcoming: a short ember mark on the left edge. */
 .adm-table tbody tr.is-new td:first-child {
@@ -778,7 +778,7 @@ body.adm-body {
   margin: 0;
   padding: 0;
   border: 0;
-  background: var(--bg);
+  background: var(--surface);
   color: var(--ink);
   box-shadow: -24px 0 60px -30px rgba(31, 9, 6, 0.5);
 }
@@ -954,7 +954,7 @@ body.adm-body {
 }
 .adm-segment:hover {
   color: var(--ink);
-  background: var(--surface);
+  background: var(--bg);
 }
 /* Selected status fills its tile in the ember palette. */
 .adm-segment[aria-checked="true"] {
@@ -1011,6 +1011,202 @@ body.adm-body {
 .adm-save-error {
   color: var(--danger);
   font-size: 13.5px;
+}
+
+/* --- Admins (super admin) ------------------------------------------------------ */
+/* Header band without filter tabs underneath. */
+.adm-view-head--solo {
+  padding-bottom: 40px;
+  border-bottom: 0;
+}
+/* Solid white button on the ember band, for the view's main action. */
+.adm-btn--light {
+  background: #fff;
+  color: var(--brand-950);
+}
+.adm-btn--light:not(:disabled):hover {
+  background: var(--brand-100);
+}
+.adm-note--spaced {
+  margin: 24px 0 0;
+}
+.adm-table--admins th:nth-child(1),
+.adm-table--admins td:nth-child(1) {
+  width: auto;
+}
+.adm-table--admins th:nth-child(3),
+.adm-table--admins td:nth-child(3),
+.adm-table--admins th:nth-child(4),
+.adm-table--admins td:nth-child(4) {
+  width: 160px;
+}
+.adm-table--admins .adm-ellipsis {
+  max-width: 360px;
+}
+.adm-table tbody tr.adm-row-static {
+  cursor: default;
+}
+.adm-table tbody tr.adm-row-static:hover {
+  background: none;
+}
+.adm-tag--block {
+  margin: 4px 0 0;
+}
+.adm-chips {
+  display: flex !important;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.adm-chip {
+  padding: 2px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.adm-empty--page {
+  min-height: 60vh;
+  align-content: center;
+}
+
+/* Admin drawer: no quick-contact row under the title, so the band closes on its own padding. */
+.adm-drawer-head--plain {
+  padding-bottom: 28px;
+}
+.adm-form-grid {
+  display: grid;
+  gap: 16px;
+}
+.adm-password {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.adm-password input {
+  flex: 1;
+  min-width: 0;
+}
+.adm-hint {
+  margin-top: 10px !important;
+  color: var(--muted);
+  font-size: 13px;
+}
+.adm-checks {
+  display: grid;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+}
+.adm-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  cursor: pointer;
+}
+.adm-check + .adm-check {
+  border-top: 1px solid var(--border);
+}
+.adm-check:hover {
+  background: var(--bg);
+}
+.adm-check input {
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  flex-shrink: 0;
+  accent-color: var(--brand-700);
+}
+.adm-check > span > span {
+  display: block;
+}
+
+/* --- Small centred dialog (change password) ------------------------------------- */
+.adm-modal {
+  width: min(420px, calc(100vw - 32px));
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 24px 60px -20px rgba(31, 9, 6, 0.45);
+}
+.adm-modal::backdrop {
+  background: rgba(31, 9, 6, 0.42);
+}
+.adm-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.adm-modal-title {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.adm-modal-body {
+  display: grid;
+  gap: 14px;
+  padding: 20px 24px 24px;
+}
+.adm-modal-body .adm-note {
+  margin: 0;
+}
+.adm-modal-body .adm-hint {
+  margin-top: 0 !important;
+}
+.adm-form-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+/* First sign-in "Set your password": the sign-in card's spacing for the shared form. */
+.adm-login-form {
+  display: grid;
+  gap: 10px;
+}
+.adm-login-form .adm-note {
+  margin: 0 0 4px;
+}
+.adm-login-form .adm-hint {
+  margin-top: 0 !important;
+}
+.adm-login-form .adm-form-foot .adm-btn {
+  flex: 1;
+  min-height: 40px;
+  border-radius: 8px;
+  background: var(--brand-950);
+}
+.adm-login-form .adm-form-foot .adm-btn:not(:disabled):hover {
+  background: var(--brand-700);
+}
+.adm-login-intro strong {
+  color: var(--ink);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.adm-link-btn {
+  justify-self: center;
+  margin-top: 6px;
+  padding: 4px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13.5px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.adm-link-btn:hover {
+  color: var(--ink);
 }
 
 /* --- Sidebar (wide screens): the top bar becomes a fixed left rail ------------- */
@@ -1124,12 +1320,21 @@ body.adm-body {
   .adm-search {
     flex: 1 1 100%;
   }
-  .adm-user-name {
+  .adm-user-name,
+  .adm-hide-sm {
     display: none;
   }
+  .adm-user .adm-btn {
+    padding: 0 14px;
+  }
+  .adm-tabs {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
   .adm-tab {
-    flex: 1;
+    flex: 1 0 auto;
     justify-content: center;
+    white-space: nowrap;
   }
 
   /* Table → cards */

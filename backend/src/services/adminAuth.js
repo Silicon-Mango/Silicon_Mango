@@ -1,5 +1,8 @@
 /*
- * Admin panel sign-in: one set of credentials from the environment, JWT sessions.
+ * Admin panel sign-in and JWT sessions.
+ *
+ * Accounts: the super admin comes from the environment (ADMIN_USERNAME / ADMIN_PASSWORD_HASH) and
+ * can add more admins, stored in the admin_users table with the same hash format.
  *
  * Password: stored only as a scrypt hash in ADMIN_PASSWORD_HASH, made with
  * `npm run admin:hash-password`. Format (no "$", so Docker Compose leaves it alone):
@@ -7,9 +10,11 @@
  *
  * Session: a JWT (HS256, signed with ADMIN_JWT_SECRET, valid 12 hours) in an HttpOnly,
  * SameSite=Strict cookie scoped to /api/v1/admin, so page scripts can never read it. Claims:
- *   sub  the admin username        iss / aud  this API / the admin panel
+ *   sub  the email / username      iss / aud  this API / the admin panel
  *   iat / exp                      jti        random id
- *   pwv  a fingerprint of ADMIN_PASSWORD_HASH: changing the password signs every token out
+ *   pwv  super admin only: a fingerprint of ADMIN_PASSWORD_HASH, so changing it signs out
+ *   uid / sv  added admins only: their id and session_version, so deleting the account or
+ *        changing its email or password signs it out
  * Rotating ADMIN_JWT_SECRET also signs everyone out.
  */
 import { createHash, randomBytes, randomUUID, scrypt, timingSafeEqual } from "node:crypto";
@@ -80,38 +85,38 @@ export const jwtKey = (secret) => new TextEncoder().encode(secret);
 export const newJwtSecret = () => randomBytes(48).toString("base64url");
 
 /**
- * Signs a session token for the configured admin.
- * admin: { username, passwordVersion, jwtKey }; now: Date
+ * Signs a session token.
+ *   subject  the email / username shown in the panel
+ *   claims   super admin: { pwv }; added admins: { uid, sv } (id and session version)
  */
-export function signAdminToken(admin, now = new Date()) {
+export function signAdminToken(jwtKey, { subject, claims }, now = new Date()) {
   const iat = Math.floor(now.getTime() / 1000);
-  return new SignJWT({ pwv: admin.passwordVersion })
+  return new SignJWT(claims)
     .setProtectedHeader({ alg: "HS256", typ: "JWT" })
-    .setSubject(admin.username)
+    .setSubject(subject)
     .setIssuer(JWT_ISSUER)
     .setAudience(JWT_AUDIENCE)
     .setIssuedAt(iat)
     .setExpirationTime(iat + SESSION_TTL_SECONDS)
     .setJti(randomUUID())
-    .sign(admin.jwtKey);
+    .sign(jwtKey);
 }
 
 /**
- * Username from a valid token, or null. Only HS256 is accepted (no "none", no algorithm switching);
- * signature, issuer, audience and expiry are checked, and the token must belong to the current
- * username and password.
+ * The claims of a valid token, or null. Only HS256 is accepted (no "none", no algorithm
+ * switching); signature, issuer, audience and expiry are checked. Whose token it is, and whether
+ * that account still exists, is up to the caller (routes/v1/admin.js).
  */
-export async function verifyAdminToken(token, admin, now = new Date()) {
+export async function verifyAdminToken(token, jwtKey, now = new Date()) {
   try {
-    const { payload } = await jwtVerify(token, admin.jwtKey, {
+    const { payload } = await jwtVerify(token, jwtKey, {
       algorithms: ["HS256"],
       issuer: JWT_ISSUER,
       audience: JWT_AUDIENCE,
       requiredClaims: ["sub", "iat", "exp"],
       currentDate: now,
     });
-    if (payload.sub !== admin.username || payload.pwv !== admin.passwordVersion) return null;
-    return payload.sub;
+    return payload;
   } catch {
     return null;
   }

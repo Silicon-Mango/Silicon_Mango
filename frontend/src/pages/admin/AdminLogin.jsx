@@ -1,4 +1,4 @@
-/* Admin sign-in form. One account, checked by the backend (POST /api/v1/admin/login). */
+/* Admin sign-in form: the super admin or an added admin, checked by POST /api/v1/admin/login. */
 import { useState } from "react";
 import { adminApi } from "./adminApi";
 
@@ -32,7 +32,7 @@ export default function AdminLogin({ notice, onSignedIn }) {
       if (res.ok) {
         const me = await adminApi.me();
         if (me.ok) {
-          onSignedIn(me.data.username);
+          onSignedIn(me.data);
           return;
         }
         setError(COOKIE_REFUSED);
