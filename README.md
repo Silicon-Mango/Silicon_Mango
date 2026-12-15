@@ -34,14 +34,15 @@ built as a **React** single-page app. Form submissions and discovery-call bookin
 | URL | Page | Notes |
 |---|---|---|
 | `/` | Home | Includes the NGO ecosystem puzzle intro (`/#puzzle` reopens it) |
-| `/services.html` | Services | Hero carousel, enquiry form, discovery-call dialog |
-| `/about.html` | About Us | |
-| `/blog.html` | Blog | Minimal layout with the shared header and footer |
-| `/contact.html` | Contact Us | Minimal layout with the shared header and footer; the same enquiry form as the services page |
+| `/services` | Services | Hero carousel, enquiry form, discovery-call dialog |
+| `/about` | About Us | |
+| `/blog` | Blog | Minimal layout with the shared header and footer |
+| `/contact` | Contact Us | Minimal layout with the shared header and footer; the same enquiry form as the services page |
 | `/admin` | Admin panel | Sign-in, then enquiries and discovery-call bookings. Not linked, never indexed (see [Admin panel](#admin-panel)) |
 
-`/index.html` redirects to `/` and `/intro.html` redirects to `/#puzzle`. Any other URL shows the 404
-page.
+The old `.html` addresses redirect permanently (301) to the clean ones, keeping any `#section`:
+`/services.html` → `/services`, and so on, and `/index.html` → `/`. `/intro.html` redirects to
+`/#puzzle`. Any other URL shows the 404 page.
 
 The six service detail links in the header and footer (`/services/ai-solutions.html`, …) point to
 pages that are not built yet. They are planned.
@@ -207,8 +208,10 @@ frontend/
 
 ## Architecture
 
-**Routing.** React Router 7 with a data router and lazy-loaded pages. URLs keep their `.html` paths
-so existing links, bookmarks, search rankings and canonical tags stay valid.
+**Routing.** React Router 7 with a data router and lazy-loaded pages. Pages live at clean URLs
+(`/services`, `/about`, …). The legacy `.html` URLs redirect to them: nginx answers with a 301 in
+production, and `LegacyRedirect` routes in `src/app/router.jsx` do the same in dev, so old links and
+bookmarks keep working and search engines move to the new URLs.
 
 **Per-page styles.** Pages use different stylesheets (Home uses Bootstrap 4 and `style.css`; Services
 uses `site.css`; About has its own resets). To stop one page's CSS leaking into the next, each page
@@ -262,8 +265,9 @@ Production runs the site in Docker. The image is built in two stages:
 2. **Runtime** (`nginxinc/nginx-unprivileged:stable-alpine`): Nginx serves `dist/` as a non-root
    user on port **8080**. The final image has no Node, source code or `node_modules`.
 
-Nginx (`frontend/nginx.conf`) serves each page as its own `.html` file, so no SPA rewrite rules are
-needed. It also serves the admin panel at `/admin` (`admin.html`, never cached or indexed) and
+Nginx (`frontend/nginx.conf`) serves each page from its own `.html` file at its clean URL (`/services`
+from `services.html`), so no SPA rewrite rules are needed. The old `.html` URLs, and a page URL with a
+trailing slash, get a 301 to the clean URL. It also serves the admin panel at `/admin` (`admin.html`, never cached or indexed) and
 forwards `/api/` to the backend container, so the site, the admin panel and the API all share one
 port and one domain. Unknown URLs get `404.html` with a 404 status. Hashed files in `/assets/` are cached for a
 year, images for a week, and HTML is always revalidated so a new deploy shows up immediately.

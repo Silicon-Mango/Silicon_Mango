@@ -78,6 +78,17 @@
   color: var(--footer-accent);
   margin-top: 4px;
 }
+.svc-footer-map {
+  display: inline-block;
+  margin-top: 4px;
+  color: var(--footer-link);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color 0.2s;
+}
+.svc-footer-map:hover {
+  color: var(--footer-link-hover);
+}
 .svc-footer-heading {
   margin: 0 0 16px;
   font-size: 14px;

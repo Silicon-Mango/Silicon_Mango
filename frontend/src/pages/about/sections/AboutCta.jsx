@@ -14,7 +14,7 @@ export default function AboutCta() {
               and show where you can stop paying recurring licence costs.
             </p>
             <div className="ct-actions">
-              <Link to="/contact.html" className="ct-btn">
+              <Link to="/contact" className="ct-btn">
                 {" "}
                 Book a Discovery Call{" "}
                 <span className="ct-btn-icon" aria-hidden="true">
@@ -30,7 +30,7 @@ export default function AboutCta() {
                   </span>{" "}
                 </span>{" "}
               </Link>{" "}
-              <Link to="/services.html" className="ct-textlink">
+              <Link to="/services" className="ct-textlink">
                 Explore Our Solutions
               </Link>
             </div>
@@ -50,7 +50,15 @@ export default function AboutCta() {
             </a>
           </li>
           <li>
-            <span className="ct-label">Based in</span> <span className="ct-value">Pune, India</span>
+            <span className="ct-label">Location</span>{" "}
+            <a
+              className="ct-link"
+              href="https://maps.app.goo.gl/e7yw1wjRFfL2sFPD9"
+              target="_blank"
+              rel="noopener"
+            >
+              C2R, Rahul Nagar, Kothrud, Pune, Maharashtra 411038
+            </a>
           </li>
         </ul>
       </div>

@@ -13,7 +13,7 @@ export default function HomeCta() {
               A free 45-minute discovery call. We audit your workflows, find the manual bottlenecks,
               and show where you can stop paying recurring licence costs.
             </p>{" "}
-            <Link to="/contact.html" className="ct-btn">
+            <Link to="/contact" className="ct-btn">
               {" "}
               Book a Discovery Call{" "}
               <span className="ct-btn-icon" aria-hidden="true">
@@ -45,7 +45,15 @@ export default function HomeCta() {
             </a>
           </li>
           <li>
-            <span className="ct-label">Based in</span> <span className="ct-value">Pune, India</span>
+            <span className="ct-label">Location</span>{" "}
+            <a
+              className="ct-link"
+              href="https://maps.app.goo.gl/e7yw1wjRFfL2sFPD9"
+              target="_blank"
+              rel="noopener"
+            >
+              C2R, Rahul Nagar, Kothrud, Pune, Maharashtra 411038
+            </a>
           </li>
         </ul>
       </div>

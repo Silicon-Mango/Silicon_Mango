@@ -33,7 +33,7 @@ function EnquireLink({ className, href }) {
   );
 }
 
-export default function SiteHeader({ darkTop = false, enquireHref = "/contact.html" }) {
+export default function SiteHeader({ darkTop = false, enquireHref = "/contact" }) {
   const { pathname } = useLocation();
   const headerRef = useRef(null);
   const menuItemRef = useRef(null);
@@ -163,12 +163,12 @@ export default function SiteHeader({ darkTop = false, enquireHref = "/contact.ht
             >
               <Link
                 ref={triggerRef}
-                to="/services.html"
+                to="/services"
                 className="svc-nav-trigger"
                 aria-haspopup="true"
                 aria-expanded={megaOpen ? "true" : "false"}
                 aria-controls="svcServicesMenu"
-                aria-current={isCurrent("/services.html") ? "page" : undefined}
+                aria-current={isCurrent("/services") ? "page" : undefined}
                 onClick={onTriggerClick}
                 onKeyDown={onTriggerKeyDown}
               >
@@ -265,7 +265,7 @@ export default function SiteHeader({ darkTop = false, enquireHref = "/contact.ht
                     </a>
                   </li>
                 </ul>{" "}
-                <Link className="svc-mega-all" to="/services.html#our-services">
+                <Link className="svc-mega-all" to="/services#our-services">
                   See all services{" "}
                   <svg className="i" aria-hidden="true">
                     <use href="#i-arrow-right" />
@@ -274,13 +274,13 @@ export default function SiteHeader({ darkTop = false, enquireHref = "/contact.ht
               </div>
             </li>
             <li>
-              <Link {...navLink("/about.html")}>About Us</Link>
+              <Link {...navLink("/about")}>About Us</Link>
             </li>
             <li>
-              <Link {...navLink("/blog.html")}>Resources</Link>
+              <Link {...navLink("/blog")}>Resources</Link>
             </li>
             <li>
-              <Link {...navLink("/contact.html")}>Contact Us</Link>
+              <Link {...navLink("/contact")}>Contact Us</Link>
             </li>
             <li>
               <a href="https://academy.siliconmango.in" target="_blank" rel="noopener">
@@ -324,16 +324,16 @@ export default function SiteHeader({ darkTop = false, enquireHref = "/contact.ht
                 <Link {...navLink("/")}>Home</Link>
               </li>
               <li>
-                <Link {...navLink("/services.html")}>Services</Link>
+                <Link {...navLink("/services")}>Services</Link>
               </li>
               <li>
-                <Link {...navLink("/about.html")}>About Us</Link>
+                <Link {...navLink("/about")}>About Us</Link>
               </li>
               <li>
-                <Link {...navLink("/blog.html")}>Resources</Link>
+                <Link {...navLink("/blog")}>Resources</Link>
               </li>
               <li>
-                <Link {...navLink("/contact.html")}>Contact Us</Link>
+                <Link {...navLink("/contact")}>Contact Us</Link>
               </li>
               <li>
                 <a href="https://academy.siliconmango.in" target="_blank" rel="noopener">

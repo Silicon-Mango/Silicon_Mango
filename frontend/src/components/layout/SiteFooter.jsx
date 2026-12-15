@@ -36,7 +36,16 @@ export default function SiteFooter() {
                 <use href="#i-map-pin" />
               </svg>{" "}
               <span>
-                Pune, Maharashtra, India (Serving organizations across India &amp; globally)
+                C2R, Rahul Nagar, Kothrud, Pune, Maharashtra 411038
+                <br />
+                <a
+                  className="svc-footer-map"
+                  href="https://maps.app.goo.gl/e7yw1wjRFfL2sFPD9"
+                  target="_blank"
+                  rel="noopener"
+                >
+                  View on Google Maps
+                </a>
               </span>
             </p>
           </div>
@@ -69,7 +78,7 @@ export default function SiteFooter() {
             <h2 className="svc-footer-heading">Company &amp; Initiatives</h2>
             <ul className="svc-footer-links">
               <li>
-                <Link to="/about.html">About Silicon Mango</Link>
+                <Link to="/about">About Silicon Mango</Link>
               </li>
               <li>
                 <a href="https://academy.siliconmango.in" target="_blank" rel="noopener">
@@ -77,13 +86,13 @@ export default function SiteFooter() {
                 </a>
               </li>
               <li>
-                <Link to="/services.html#why-choose-us">Our Approach (Zero Lock-In)</Link>
+                <Link to="/services#why-choose-us">Our Approach (Zero Lock-In)</Link>
               </li>
               <li>
-                <Link to="/services.html#discovery-call">Book a Discovery Call</Link>
+                <Link to="/services#discovery-call">Book a Discovery Call</Link>
               </li>
               <li>
-                <Link to="/contact.html">Contact Us</Link>
+                <Link to="/contact">Contact Us</Link>
               </li>
             </ul>
           </div>
@@ -150,10 +159,7 @@ export default function SiteFooter() {
             </div>
           </div>
         </div>
-        <div className="svc-footer-bottom">
-          © 2026 Silicon Mango. All Rights Reserved. | Built with Open Standards &amp; Zero Vendor
-          Lock-In.
-        </div>
+        <div className="svc-footer-bottom">© 2026 Silicon Mango. All Rights Reserved.</div>
       </div>
     </footer>
   );

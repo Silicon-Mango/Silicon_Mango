@@ -19,14 +19,14 @@ export default function AboutHero() {
               equitable India.
             </p>
             <div className="ab-actions">
-              <Link to="/contact.html" className="ab-btn ab-btn--amber">
+              <Link to="/contact" className="ab-btn ab-btn--amber">
                 {" "}
                 Book a Discovery Call{" "}
                 <svg className="i i-arrow" aria-hidden="true">
                   <use href="#i-arrow-right" />
                 </svg>{" "}
               </Link>{" "}
-              <Link to="/services.html" className="ab-btn ab-btn--ghost">
+              <Link to="/services" className="ab-btn ab-btn--ghost">
                 Explore Our Solutions
               </Link>
             </div>

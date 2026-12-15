@@ -50,22 +50,14 @@ export default function HomeHero() {
                   "display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important; align-items: center; gap: 12px;",
                 )}
               >
-                <Link
-                  to="/contact.html"
-                  className="btn-hero-primary"
-                  style={{ whiteSpace: "nowrap" }}
-                >
+                <Link to="/contact" className="btn-hero-primary" style={{ whiteSpace: "nowrap" }}>
                   {" "}
                   Book a Discovery Call{" "}
                   <svg className="i i-arrow" aria-hidden="true">
                     <use href="#i-arrow-right" />
                   </svg>{" "}
                 </Link>{" "}
-                <Link
-                  to="/services.html"
-                  className="btn-hero-outline"
-                  style={{ whiteSpace: "nowrap" }}
-                >
+                <Link to="/services" className="btn-hero-outline" style={{ whiteSpace: "nowrap" }}>
                   {" "}
                   Explore Our Solutions{" "}
                 </Link>

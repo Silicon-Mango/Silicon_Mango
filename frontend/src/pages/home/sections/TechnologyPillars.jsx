@@ -40,7 +40,7 @@ export default function TechnologyPillars() {
             />
           </svg>{" "}
           <div className="tp-column" aria-hidden="true" />{" "}
-          <Link to="/services.html#pillar-apps" className="tp-banner tp-banner--navy">
+          <Link to="/services#pillar-apps" className="tp-banner tp-banner--navy">
             <div className="tp-cloth">
               <span className="tp-top">
                 {" "}
@@ -58,7 +58,7 @@ export default function TechnologyPillars() {
             </div>
           </Link>{" "}
           <div className="tp-column" aria-hidden="true" />{" "}
-          <Link to="/services.html#pillar-opensource" className="tp-banner tp-banner--orange">
+          <Link to="/services#pillar-opensource" className="tp-banner tp-banner--orange">
             <div className="tp-cloth">
               <span className="tp-top">
                 {" "}
@@ -76,7 +76,7 @@ export default function TechnologyPillars() {
             </div>
           </Link>{" "}
           <div className="tp-column" aria-hidden="true" />{" "}
-          <Link to="/services.html#pillar-automation" className="tp-banner tp-banner--navy">
+          <Link to="/services#pillar-automation" className="tp-banner tp-banner--navy">
             <div className="tp-cloth">
               <span className="tp-top">
                 {" "}
@@ -94,7 +94,7 @@ export default function TechnologyPillars() {
             </div>
           </Link>{" "}
           <div className="tp-column" aria-hidden="true" />{" "}
-          <Link to="/services.html#pillar-ai" className="tp-banner tp-banner--orange">
+          <Link to="/services#pillar-ai" className="tp-banner tp-banner--orange">
             <div className="tp-cloth">
               <span className="tp-top">
                 {" "}

@@ -101,10 +101,10 @@ export const PAGE_META = {
     jsonLd: HOME_JSON_LD,
   },
 
-  "/services.html": {
+  "/services": {
     file: "services.html",
     title: "Services | Silicon Mango — Impact Technology Partner for NGOs & CSR",
-    canonical: "https://www.siliconmango.com/services.html",
+    canonical: "https://www.siliconmango.com/services",
     meta: [
       {
         name: "description",
@@ -118,7 +118,7 @@ export const PAGE_META = {
       },
       { name: "theme-color", content: "#0a1713" },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: "https://www.siliconmango.com/services.html" },
+      { property: "og:url", content: "https://www.siliconmango.com/services" },
       {
         property: "og:title",
         content: "Services | Silicon Mango — Impact Technology Partner for NGOs & CSR",
@@ -150,10 +150,10 @@ export const PAGE_META = {
     jsonLd: SERVICES_JSON_LD,
   },
 
-  "/about.html": {
+  "/about": {
     file: "about.html",
     title: "About Us | Silicon Mango",
-    canonical: "https://siliconmango.com/about.html",
+    canonical: "https://siliconmango.com/about",
     meta: [
       {
         name: "description",
@@ -163,13 +163,13 @@ export const PAGE_META = {
     ],
   },
 
-  "/blog.html": {
+  "/blog": {
     file: "blog.html",
     title: "Blog-Silicon Mango",
     meta: [],
   },
 
-  "/contact.html": {
+  "/contact": {
     file: "contact.html",
     title: "Contact Us-Silicon Mango",
     meta: [],
@@ -185,6 +185,7 @@ export const PAGE_META = {
 
 /** Metadata for a route path; unknown paths fall back to the site name only. */
 export function getPageMeta(pathname) {
-  const path = pathname === "/index.html" ? "/" : pathname;
+  // Legacy .html URLs (and a trailing slash) resolve to the clean route they redirect to.
+  const path = pathname === "/index.html" ? "/" : pathname.replace(/(\.html|\/)$/, "") || "/";
   return PAGE_META[path] || { title: "Silicon Mango", meta: [] };
 }
