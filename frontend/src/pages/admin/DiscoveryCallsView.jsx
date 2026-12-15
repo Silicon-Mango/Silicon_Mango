@@ -38,45 +38,47 @@ export default function DiscoveryCallsView({ onSessionEnded }) {
 
   return (
     <section aria-labelledby="adm-calls-title">
-      <div className="adm-view-head">
-        <div>
-          <h1 className="adm-title" id="adm-calls-title">
-            Discovery calls
-          </h1>
-          <p className="adm-subtitle">
-            Booked from “Book a Discovery Call”. Times are in IST; invites go out from Google
-            Calendar.
-          </p>
+      <header className="adm-hero">
+        <div className="adm-view-head">
+          <div>
+            <h1 className="adm-title" id="adm-calls-title">
+              Discovery calls
+            </h1>
+            <p className="adm-subtitle">
+              Booked from “Book a Discovery Call”. Times are in IST; invites go out from Google
+              Calendar.
+            </p>
+          </div>
+          <div className="adm-actions">
+            <button
+              type="button"
+              className="adm-btn adm-btn--ghost-dark"
+              onClick={list.reload}
+              disabled={list.loading}
+            >
+              <Icon name="refresh" />
+              Refresh
+            </button>
+          </div>
         </div>
-        <div className="adm-actions">
-          <button
-            type="button"
-            className="adm-btn adm-btn--secondary"
-            onClick={list.reload}
-            disabled={list.loading}
-          >
-            <Icon name="refresh" />
-            Refresh
-          </button>
-        </div>
-      </div>
 
-      <div className="adm-toolbar">
-        <StatusFilter
-          label="Filter by status"
-          options={FILTERS}
-          value={status}
-          onChange={(value) => {
-            setStatus(value);
-            setPage(1);
-          }}
-        />
-        <SearchBox
-          value={search}
-          onChange={setSearch}
-          placeholder="Search name, email, mobile, organisation…"
-        />
-      </div>
+        <div className="adm-toolbar">
+          <StatusFilter
+            label="Filter by status"
+            options={FILTERS}
+            value={status}
+            onChange={(value) => {
+              setStatus(value);
+              setPage(1);
+            }}
+          />
+          <SearchBox
+            value={search}
+            onChange={setSearch}
+            placeholder="Search name, email, mobile, organisation…"
+          />
+        </div>
+      </header>
 
       {list.error && (
         <p className="adm-note adm-note--error" role="alert">

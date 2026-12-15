@@ -42,49 +42,51 @@ export default function EnquiriesView({ onSessionEnded }) {
 
   return (
     <section aria-labelledby="adm-enq-title">
-      <div className="adm-view-head">
-        <div>
-          <h1 className="adm-title" id="adm-enq-title">
-            Enquiries
-          </h1>
-          <p className="adm-subtitle">
-            Sent from the “Tell Us About Your Requirement” form on the services and contact pages.
-          </p>
+      <header className="adm-hero">
+        <div className="adm-view-head">
+          <div>
+            <h1 className="adm-title" id="adm-enq-title">
+              Enquiries
+            </h1>
+            <p className="adm-subtitle">
+              Sent from the “Tell Us About Your Requirement” form on the services and contact pages.
+            </p>
+          </div>
+          <div className="adm-actions">
+            <button
+              type="button"
+              className="adm-btn adm-btn--ghost-dark"
+              onClick={list.reload}
+              disabled={list.loading}
+            >
+              <Icon name="refresh" />
+              Refresh
+            </button>
+            <a
+              className="adm-btn adm-btn--ghost-dark"
+              href={adminApi.exportUrl({ status, q })}
+              download
+            >
+              <Icon name="download" />
+              Export CSV
+            </a>
+          </div>
         </div>
-        <div className="adm-actions">
-          <button
-            type="button"
-            className="adm-btn adm-btn--secondary"
-            onClick={list.reload}
-            disabled={list.loading}
-          >
-            <Icon name="refresh" />
-            Refresh
-          </button>
-          <a
-            className="adm-btn adm-btn--secondary"
-            href={adminApi.exportUrl({ status, q })}
-            download
-          >
-            <Icon name="download" />
-            Export CSV
-          </a>
-        </div>
-      </div>
 
-      <div className="adm-toolbar">
-        <StatusFilter
-          label="Filter by status"
-          options={filterOptions}
-          value={status}
-          onChange={onStatus}
-        />
-        <SearchBox
-          value={search}
-          onChange={setSearch}
-          placeholder="Search name, email, phone, organization…"
-        />
-      </div>
+        <div className="adm-toolbar">
+          <StatusFilter
+            label="Filter by status"
+            options={filterOptions}
+            value={status}
+            onChange={onStatus}
+          />
+          <SearchBox
+            value={search}
+            onChange={setSearch}
+            placeholder="Search name, email, phone, organization…"
+          />
+        </div>
+      </header>
 
       {list.error && (
         <p className="adm-note adm-note--error" role="alert">

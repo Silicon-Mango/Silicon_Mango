@@ -52,44 +52,64 @@ export default function AdminLogin({ notice, onSignedIn }) {
 
   return (
     <main className="adm-login">
-      <form className="adm-login-card" onSubmit={onSubmit} noValidate>
-        <div className="adm-brand adm-brand--stacked">
-          <img src="/images/logo 1.png" alt="" width="44" height="44" />
-          <div>
-            <p className="adm-brand-name">Silicon Mango</p>
-            <p className="adm-brand-sub">Admin panel</p>
-          </div>
+      <aside className="adm-login-art" aria-hidden="true">
+        <div className="adm-login-art-top">
+          <img src="/images/logo 1.png" alt="" width="40" height="40" />
         </div>
-        <h1 className="adm-login-title">Sign in</h1>
-        <p className="adm-login-intro">View and manage enquiries from the website.</p>
+        <p className="adm-login-wordmark">
+          Silicon
+          <br />
+          Mango
+        </p>
+      </aside>
 
-        {message && (
-          <p className={error ? "adm-note adm-note--error" : "adm-note"} role="alert">
-            {message}
-          </p>
-        )}
+      <section className="adm-login-pane">
+        <div className="adm-brand adm-login-mobile-brand">
+          <img src="/images/logo 1.png" alt="" width="40" height="40" />
+          <p className="adm-brand-name">Silicon Mango</p>
+        </div>
 
-        <label className="adm-field">
-          <span>Email</span>
-          <input
-            name="username"
-            type="email"
-            inputMode="email"
-            autoComplete="username"
-            autoCapitalize="none"
-            spellCheck="false"
-            maxLength={200}
-            autoFocus
-          />
-        </label>
-        <label className="adm-field">
-          <span>Password</span>
-          <input name="password" type="password" autoComplete="current-password" maxLength={200} />
-        </label>
-        <button type="submit" className="adm-btn adm-btn--primary adm-btn--block" disabled={busy}>
-          {busy ? "Signing in…" : "Sign in"}
-        </button>
-      </form>
+        <form className="adm-login-card" onSubmit={onSubmit} noValidate>
+          <header className="adm-login-head">
+            <h1 className="adm-login-title">Sign in</h1>
+            <p className="adm-login-intro">View and manage enquiries from the website.</p>
+          </header>
+
+          {message && (
+            <p className={error ? "adm-note adm-note--error" : "adm-note"} role="alert">
+              {message}
+            </p>
+          )}
+
+          <label className="adm-field">
+            <span className="adm-sr">Email</span>
+            <input
+              name="username"
+              type="email"
+              inputMode="email"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck="false"
+              maxLength={200}
+              placeholder="name@example.com"
+              autoFocus
+            />
+          </label>
+          <label className="adm-field">
+            <span className="adm-sr">Password</span>
+            <input
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              maxLength={200}
+              placeholder="Password"
+            />
+          </label>
+          <button type="submit" className="adm-btn adm-btn--primary adm-btn--block" disabled={busy}>
+            {busy ? "Signing in…" : "Sign in"}
+          </button>
+        </form>
+      </section>
     </main>
   );
 }
