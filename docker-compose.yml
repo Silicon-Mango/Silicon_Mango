@@ -22,9 +22,11 @@ services:
     # No ports: only reachable through the frontend's Nginx (/api/), never directly.
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:?set POSTGRES_USER in .env}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:?set POSTGRES_DB in .env}
-      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?set GOOGLE_CLIENT_ID in .env}
-      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:?set GOOGLE_CLIENT_SECRET in .env}
-      GOOGLE_REFRESH_TOKEN: ${GOOGLE_REFRESH_TOKEN:?set GOOGLE_REFRESH_TOKEN in .env}
+      # Optional: leave all three empty to keep discovery call booking switched off (its endpoints
+      # answer 503; the rest of the API runs normally).
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REFRESH_TOKEN: ${GOOGLE_REFRESH_TOKEN:-}
       GOOGLE_CALENDAR_ID: ${GOOGLE_CALENDAR_ID:-primary}
       # Admin panel account and JWT signing secret; make them with `npm run admin:hash-password`
       # and `npm run admin:jwt-secret` in backend/

@@ -431,3 +431,53 @@ describe("admin helpers", () => {
     assert.ok(csv.startsWith('\uFEFF"Received (IST)","Name"'));
   });
 });
+
+describe(
+  "discovery call booking switched off",
+  { skip: !DATABASE_URL && "TEST_DATABASE_URL not set" },
+  () => {
+    it("answers 503 for booking while enquiries and the admin panel keep working", async () => {
+      const pool = new pg.Pool({ connectionString: DATABASE_URL });
+      const stored = await hashPassword(PASSWORD, { N: 1024, r: 8, p: 1 });
+      const app = await buildApp({
+        pool,
+        calendar: null,
+        admin: {
+          username: "admin",
+          passwordHash: parsePasswordHash(stored),
+          passwordVersion: passwordVersion(stored),
+          jwtKey: jwtKey(JWT_SECRET),
+          cookieSecure: true,
+        },
+        logger: false,
+        rateLimit: false,
+      });
+      try {
+        const availability = await app.inject({
+          method: "GET",
+          url: "/api/v1/discovery-calls/availability",
+        });
+        assert.equal(availability.statusCode, 503);
+        assert.equal(availability.json().error, "discovery_calls_unavailable");
+        const book = await app.inject({ method: "POST", url: "/api/v1/discovery-calls", body: {} });
+        assert.equal(book.statusCode, 503);
+
+        assert.equal(
+          (await app.inject({ method: "POST", url: "/api/v1/enquiries", body: enquiry() }))
+            .statusCode,
+          201,
+        );
+        const login = await app.inject({
+          method: "POST",
+          url: "/api/v1/admin/login",
+          body: { username: "admin", password: PASSWORD },
+        });
+        assert.equal(login.statusCode, 204);
+        assert.equal((await app.inject({ method: "GET", url: "/api/v1/health" })).statusCode, 200);
+      } finally {
+        await app.close();
+        await pool.end();
+      }
+    });
+  },
+);

@@ -297,7 +297,7 @@ with "set ... in .env" if a required one is missing.
 | Variable | Default | Purpose |
 |---|---|---|
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | — (required) | Database account and name |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` / `GOOGLE_REFRESH_TOKEN` | — (required) | Calendar access for discovery calls ([Connecting the calendar](#connecting-the-calendar-mayursiliconmangocom)) |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` / `GOOGLE_REFRESH_TOKEN` | — (optional) | Calendar access for discovery calls ([Connecting the calendar](#connecting-the-calendar-mayursiliconmangocom)). Empty: booking is switched off |
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD_HASH` / `ADMIN_JWT_SECRET` | — (required) | The admin panel account and token signing secret ([Admin panel](#admin-panel)) |
 | `ADMIN_COOKIE_SECURE` | `true` | Admin cookie over HTTPS only; see [Admin panel](#admin-panel) |
 | `FRONTEND_PORT` | `8080` | Host port the site is published on |
@@ -445,7 +445,7 @@ A `pending` row left behind by a crash stops blocking its slot after 5 minutes.
 Errors are `{ error: <code> }` so the frontend chooses the wording: **400** `invalid_request` (with
 `fields: { <field>: "too_short" | "invalid" }`), **409** `slot_unavailable` (with `reason`:
 `booked`, `past`, `weekend` or `too_far`), **429** too many requests, **502**
-`calendar_unavailable`.
+`calendar_unavailable`, **503** `discovery_calls_unavailable` (Google Calendar not configured).
 
 The confirmation screen's "Add to Google Calendar" link and `.ics` download can stay client-side,
 built from the response.
@@ -486,7 +486,10 @@ backend/
 To run it locally, see [Getting started → Backend (API)](#backend-api).
 
 Without Google credentials, development bookings are stored but no event or invite is created (a
-warning is logged). Production refuses to start without them.
+warning is logged). Production starts with discovery call booking **switched off**: both
+discovery-call endpoints answer **503** `discovery_calls_unavailable`, and the enquiry form, admin
+panel and health check work as usual. The site's booking dialog doesn't call the API yet, so
+visitors see no difference. Add the three keys and restart to switch booking on.
 
 #### Connecting the calendar (mayur@siliconmango.com)
 
@@ -543,7 +546,7 @@ Backend environment variables:
 |---|---|---|
 | `DATABASE_URL` | — (required) | PostgreSQL connection string |
 | `PORT` | `8000` | Listen port |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` / `GOOGLE_REFRESH_TOKEN` | — (required in production) | Calendar API access |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` / `GOOGLE_REFRESH_TOKEN` | — (optional) | Calendar API access. Without them, production switches booking off (503) and development books without invites |
 | `GOOGLE_CALENDAR_ID` | `primary` | Calendar that receives bookings |
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD_HASH` / `ADMIN_JWT_SECRET` | — (required in production) | Admin panel account (`npm run admin:hash-password`) and JWT signing secret (`npm run admin:jwt-secret`, at least 32 characters) |
 | `ADMIN_COOKIE_SECURE` | `true` in production, else `false` | Admin cookie over HTTPS only |

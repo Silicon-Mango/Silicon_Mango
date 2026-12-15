@@ -28,9 +28,8 @@ export function loadConfig(env = process.env) {
       `Set all of ${googleKeys.join(", ")} (missing ${missingGoogle.join(", ")})`,
     );
   }
-  if (missingGoogle.length && production) {
-    throw new ConfigError(`${googleKeys.join(", ")} are required in production`);
-  }
+  // Without them, production runs with discovery call booking switched off (the endpoints answer
+  // 503) and development books without creating events (see server.js).
 
   // Admin panel: one account, JWT sessions. All three values or none; required in production.
   const adminKeys = ["ADMIN_USERNAME", "ADMIN_PASSWORD_HASH", "ADMIN_JWT_SECRET"];

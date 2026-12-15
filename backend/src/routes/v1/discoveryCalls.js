@@ -8,6 +8,7 @@
  *   400 invalid_request   fields: { <field>: "too_short" | "invalid" }
  *   409 slot_unavailable  reason: "booked" | "past" | "weekend" | "too_far"
  *   502 calendar_unavailable  (the booking was not kept; the visitor can try again)
+ *   503 discovery_calls_unavailable  (no Google Calendar configured: booking is switched off)
  */
 import { SlotTakenError } from "../../db/discoveryCalls.js";
 import {
@@ -30,6 +31,15 @@ import {
 const DEFAULT_RANGE_DAYS = 30;
 
 export default async function discoveryCallRoutes(app, { repo, calendar, now }) {
+  // Switched off until Google Calendar is connected: the rest of the API runs normally.
+  if (!calendar) {
+    const unavailable = async (req, reply) =>
+      reply.code(503).send({ error: "discovery_calls_unavailable" });
+    app.get("/discovery-calls/availability", unavailable);
+    app.post("/discovery-calls", unavailable);
+    return;
+  }
+
   app.get("/discovery-calls/availability", { schema: availabilitySchema }, async (req, reply) => {
     const current = now();
     const from = req.query.from ?? todayInIst(current);

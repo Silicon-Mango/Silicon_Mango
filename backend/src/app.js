@@ -2,7 +2,7 @@
  * Builds the Fastify app. Dependencies are passed in so tests can swap the calendar and the clock:
  *   pool      pg Pool
  *   calendar  { createDiscoveryCallEvent(booking) }, or (log) => that object, for a calendar that
- *             logs through the app's logger
+ *             logs through the app's logger, or null: discovery call booking switched off (503)
  *   now       () => Date
  *   rateLimit false turns rate limiting off (tests send every request from one address)
  *   admin     { username, passwordHash, passwordVersion, jwtKey, cookieSecure } from config, or
