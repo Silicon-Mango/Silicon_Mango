@@ -2,6 +2,13 @@
 # Settings are read from a .env file next to this one (see README, "Docker"). Everything is served
 # on one port: the site, the admin panel (/admin) and the API (/api/, proxied by the frontend's Nginx).
 
+# Docker keeps container logs forever by default; rotate them (3 files of 10 MB per service).
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   frontend:
     build:
@@ -10,18 +17,25 @@ services:
         VITE_API_BASE_URL: ${VITE_API_BASE_URL:-}
         VITE_GTAG_ID: ${VITE_GTAG_ID:-}
     image: silicon-mango-frontend:latest
+    # Plain HTTP: put a TLS reverse proxy in front (the admin sign-in needs HTTPS). With that proxy on
+    # the same host, set FRONTEND_BIND=127.0.0.1 so port 8080 can't be reached around it.
     ports:
-      - "${FRONTEND_PORT:-8080}:8080"
+      - "${FRONTEND_BIND:-0.0.0.0}:${FRONTEND_PORT:-8080}:8080"
     depends_on:
       - backend
     restart: unless-stopped
+    logging: *logging
 
   backend:
     build: ./backend
     image: silicon-mango-backend:latest
     # No ports: only reachable through the frontend's Nginx (/api/), never directly.
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER:?set POSTGRES_USER in .env}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:?set POSTGRES_DB in .env}
+      # User and password go in PGUSER / PGPASSWORD (read by pg), not in the URL, so a password
+      # with @ : / # ? % works without URL-escaping.
+      DATABASE_URL: postgresql://db:5432/${POSTGRES_DB:?set POSTGRES_DB in .env}
+      PGUSER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
       # Optional: leave all three empty to keep discovery call booking switched off (its endpoints
       # answer 503; the rest of the API runs normally).
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
@@ -36,11 +50,14 @@ services:
       # true (default) = admin cookie over HTTPS only. Set false only to try the stack over plain
       # http:// on another machine; http://localhost works either way in Chrome and Firefox.
       ADMIN_COOKIE_SECURE: ${ADMIN_COOKIE_SECURE:-true}
-      TRUST_PROXY: "true" # requests arrive through the frontend's Nginx
+      # Requests arrive through the frontend's Nginx. "true" trusts private addresses only; behind
+      # Cloudflare, list its ranges too (see README, TRUST_PROXY) or every visitor shares a rate limit.
+      TRUST_PROXY: ${TRUST_PROXY:-true}
     depends_on:
       db:
         condition: service_healthy
     restart: unless-stopped
+    logging: *logging
 
   db:
     image: postgres:17-alpine
@@ -56,6 +73,7 @@ services:
       timeout: 5s
       retries: 5
     restart: unless-stopped
+    logging: *logging
 
 volumes:
   pgdata:

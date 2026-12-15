@@ -21,3 +21,6 @@ playwright-report/
 
 # Docker Compose settings and secrets (root only)
 /.env
+
+# Database dumps from scripts/backup-db.sh
+backups/

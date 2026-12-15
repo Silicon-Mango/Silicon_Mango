@@ -18,7 +18,8 @@ ARG VITE_API_BASE_URL=""
 ARG VITE_GTAG_ID=""
 RUN [ -n "$VITE_API_BASE_URL" ] || unset VITE_API_BASE_URL; \
     [ -n "$VITE_GTAG_ID" ] || unset VITE_GTAG_ID; \
-    npm run build
+    npm run build && \
+    find dist -name '*.map' -delete   # source maps stay out of the public image
 
 # ---------------------------------------------------------------------------
 # Stage 2: serve the build with Nginx (runs as a non-root user on port 8080)

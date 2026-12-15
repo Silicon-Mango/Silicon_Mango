@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate } from "react-router";
 import LegacyRedirect from "./LegacyRedirect";
 import RootLayout from "./RootLayout";
+import RouteError from "./RouteError";
 
 /*
  * Pages live at clean URLs (/services, /about, ...). The legacy .html URLs (services.html, ...)
@@ -15,6 +16,8 @@ const legacy = (path, to) => ({ path, element: <LegacyRedirect to={to} /> });
 export const router = createBrowserRouter([
   {
     element: <RootLayout />,
+    // Replaces React Router's developer error screen; reloads after a deploy (see RouteError).
+    errorElement: <RouteError />,
     children: [
       { index: true, lazy: page(() => import("@/pages/home/HomePage")) },
       { path: "services", lazy: page(() => import("@/pages/services/ServicesPage")) },

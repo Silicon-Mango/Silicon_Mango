@@ -168,6 +168,8 @@ Run from `frontend/`:
 ```
 Silicon_Mango/
 ├── docker-compose.yml          Production stack: frontend (Nginx), backend (API), db (PostgreSQL)
+├── .env.example                Template for the root .env that Docker Compose reads
+├── scripts/backup-db.sh        Daily database dump (see "Backups")
 ├── README.md
 ├── silicon_mango_book_a_discovery_call.html   Functional reference for discovery call booking
 ├── backend/                    Node.js API (see "Backend (phase 2)")
@@ -275,7 +277,11 @@ year, images for a week, and HTML is always revalidated so a new deploy shows up
 
 ### With Docker Compose (recommended)
 
-From the repo root:
+From the repo root, create the settings file once (see [Configuration](#configuration)):
+
+```bash
+cp .env.example .env                # then fill in the database and admin values
+```
 
 ```bash
 docker compose up -d --build        # build and start; site on http://localhost:8080, admin on /admin
@@ -295,16 +301,18 @@ docker run -d --name silicon-mango-frontend -p 8080:8080 --restart unless-stoppe
 Vite bakes `VITE_*` values into the build, so they are **build-time** settings: change them and
 rebuild the image. Without overrides, the defaults in `frontend/.env` are used.
 
-Docker Compose reads settings from a `.env` file in the repo root (git-ignored). Compose stops
-with "set ... in .env" if a required one is missing.
+Docker Compose reads settings from a `.env` file in the repo root (git-ignored; start from
+`.env.example`). Compose stops with "set ... in .env" if a required one is missing.
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | — (required) | Database account and name |
+| `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | — (required) | Database account and name. The backend gets the user and password as `PGUSER` / `PGPASSWORD`, so any characters work in the password |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` / `GOOGLE_REFRESH_TOKEN` | — (optional) | Calendar access for discovery calls ([Connecting the calendar](#connecting-the-calendar-mayursiliconmangocom)). Empty: booking is switched off |
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD_HASH` / `ADMIN_JWT_SECRET` | — (required) | The admin panel account and token signing secret ([Admin panel](#admin-panel)) |
 | `ADMIN_COOKIE_SECURE` | `true` | Admin cookie over HTTPS only; see [Admin panel](#admin-panel) |
 | `FRONTEND_PORT` | `8080` | Host port the site is published on |
+| `FRONTEND_BIND` | `0.0.0.0` | Host address the port is published on. Set `127.0.0.1` when the TLS reverse proxy runs on the same host, so plain HTTP can't be reached around it |
+| `TRUST_PROXY` | `true` | Proxies trusted to report the visitor's IP (see [Backend](#backend)). Behind Cloudflare, list its ranges or every visitor shares one rate limit |
 | `VITE_GTAG_ID` | value in `frontend/.env` | Override the Google tag ID at build time |
 | `VITE_API_BASE_URL` | value in `frontend/.env` | Override the API base URL at build time |
 
@@ -315,7 +323,40 @@ With plain Docker, pass the same overrides as build args:
 
 The container serves plain HTTP. In production, put it behind the server's reverse proxy or load
 balancer (Nginx, Traefik, Caddy, a cloud load balancer), which handles TLS and the domain, and
-forwards traffic to the container's port.
+forwards traffic to the container's port. **This is required, not optional**: the admin sign-in
+cookie is HTTPS-only, so over plain `http://` signing in appears to succeed and then every admin
+page answers "session has ended".
+
+- With the proxy on the same host, set `FRONTEND_BIND=127.0.0.1` so the site can't be reached on
+  port 8080 around it.
+- The proxy should pass the visitor's address on (`X-Forwarded-For`), as Nginx, Caddy and Traefik do
+  by default.
+- With Cloudflare in front, set `TRUST_PROXY` to include Cloudflare's IP ranges (see
+  [Backend](#backend)), or every visitor shares one rate limit.
+
+### Backups
+
+Enquiries and bookings live only in the `pgdata` Docker volume (`docker compose down -v` deletes
+it). `scripts/backup-db.sh` writes a gzipped `pg_dump` to `backups/` (git-ignored) and deletes dumps
+older than 14 days (`KEEP_DAYS`). Run it daily from cron on the server, and copy `backups/` off the
+server as well:
+
+```bash
+30 2 * * * /path/to/Silicon_Mango/scripts/backup-db.sh >> /path/to/Silicon_Mango/backups/backup.log 2>&1
+```
+
+Restore (replaces the tables in the dump):
+
+```bash
+gunzip -c backups/silicon_mango-YYYYMMDD-HHMMSS.sql.gz \
+  | docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+```
+
+### Logs and source maps
+
+Container logs rotate at 10 MB, keeping 3 files per service (`logging` in `docker-compose.yml`).
+Source maps are built (`build.sourcemap: "hidden"`) but deleted in the Docker build, so the site's
+readable source isn't published.
 
 ## Backend (phase 2)
 
@@ -580,7 +621,7 @@ Backend environment variables:
 | `GOOGLE_CALENDAR_ID` | `primary` | Calendar that receives bookings |
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD_HASH` / `ADMIN_JWT_SECRET` | — (required in production) | Admin panel account (`npm run admin:hash-password`) and JWT signing secret (`npm run admin:jwt-secret`, at least 32 characters) |
 | `ADMIN_COOKIE_SECURE` | `true` in production, else `false` | Admin cookie over HTTPS only |
-| `TRUST_PROXY` | `false` | `true` behind Nginx (trusts proxies on private addresses only), so rate limits use the visitor's IP. With another proxy in front (e.g. Cloudflare), list its ranges too: `uniquelocal,loopback,<CIDR>,…` |
+| `TRUST_PROXY` | `false` (`true` in Docker Compose) | `true` behind Nginx (trusts proxies on private addresses only), so rate limits use the visitor's IP. With another proxy in front (e.g. Cloudflare), list its ranges too: `uniquelocal,loopback,<CIDR>,…` (in Docker, set it in the root `.env`) |
 | `LOG_LEVEL` | `info` | Pino log level |
 
 Limits per IP: 120 requests a minute overall, 5 booking attempts per 15 minutes, 10 enquiries an

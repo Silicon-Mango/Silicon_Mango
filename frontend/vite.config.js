@@ -26,7 +26,9 @@ export default defineConfig(({ mode }) => {
       },
     },
     build: {
-      sourcemap: true,
+      // Built for debugging, but not referenced from the bundles; the Docker image drops them, so
+      // the readable source isn't published.
+      sourcemap: "hidden",
     },
   };
 });
