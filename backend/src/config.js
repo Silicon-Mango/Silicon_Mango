@@ -52,7 +52,8 @@ export function loadConfig(env = process.env) {
       );
     }
     admin = {
-      username: env.ADMIN_USERNAME.trim(),
+      // Compared case-insensitively (it is usually an email address).
+      username: env.ADMIN_USERNAME.trim().toLowerCase(),
       passwordHash,
       passwordVersion: passwordVersion(env.ADMIN_PASSWORD_HASH),
       jwtKey: jwtKey(env.ADMIN_JWT_SECRET),

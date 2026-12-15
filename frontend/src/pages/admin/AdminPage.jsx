@@ -12,7 +12,7 @@ import AdminLogin from "./AdminLogin";
 import { adminApi } from "./adminApi";
 
 const NOT_CONFIGURED =
-  "The admin panel isn’t set up on the server yet: set ADMIN_USERNAME and ADMIN_PASSWORD_HASH.";
+  "The admin panel isn’t set up on the server yet: set ADMIN_USERNAME, ADMIN_PASSWORD_HASH and ADMIN_JWT_SECRET.";
 const OFFLINE = "Can’t reach the server. Check your connection and reload the page.";
 
 export default function AdminPage() {

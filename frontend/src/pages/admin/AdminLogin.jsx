@@ -2,10 +2,14 @@
 import { useState } from "react";
 import { adminApi } from "./adminApi";
 
+// Sign-in worked but the browser didn't store the cookie: it is Secure (HTTPS only) in production.
+const COOKIE_REFUSED =
+  "Signed in, but your browser didn’t keep the session. Open the admin panel over HTTPS (for a plain-http test server, set ADMIN_COOKIE_SECURE=false).";
+
 const MESSAGES = {
-  401: "Wrong username or password.",
+  401: "Wrong email or password.",
   429: "Too many sign-in attempts. Try again in 15 minutes.",
-  503: "The admin panel isn’t set up on the server yet: set ADMIN_USERNAME and ADMIN_PASSWORD_HASH.",
+  503: "The admin panel isn’t set up on the server yet: set ADMIN_USERNAME, ADMIN_PASSWORD_HASH and ADMIN_JWT_SECRET.",
 };
 
 export default function AdminLogin({ notice, onSignedIn }) {
@@ -18,7 +22,7 @@ export default function AdminLogin({ notice, onSignedIn }) {
     const username = f.username.value.trim();
     const password = f.password.value;
     if (!username || !password) {
-      setError("Enter your username and password.");
+      setError("Enter your email and password.");
       return;
     }
     setBusy(true);
@@ -26,7 +30,12 @@ export default function AdminLogin({ notice, onSignedIn }) {
     try {
       const res = await adminApi.login(username, password);
       if (res.ok) {
-        onSignedIn(username);
+        const me = await adminApi.me();
+        if (me.ok) {
+          onSignedIn(me.data.username);
+          return;
+        }
+        setError(COOKIE_REFUSED);
         return;
       }
       setError(MESSAGES[res.status] || "Sign-in failed. Please try again.");
@@ -61,10 +70,11 @@ export default function AdminLogin({ notice, onSignedIn }) {
         )}
 
         <label className="adm-field">
-          <span>Username</span>
+          <span>Email</span>
           <input
             name="username"
-            type="text"
+            type="email"
+            inputMode="email"
             autoComplete="username"
             autoCapitalize="none"
             spellCheck="false"

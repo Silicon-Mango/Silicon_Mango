@@ -26,7 +26,9 @@ const app = await buildApp({
 
 if (!config.google) app.log.warn("Google Calendar not configured: bookings will not send invites");
 if (!config.admin)
-  app.log.warn("Admin panel not configured: set ADMIN_USERNAME and ADMIN_PASSWORD_HASH");
+  app.log.warn(
+    "Admin panel not configured: set ADMIN_USERNAME, ADMIN_PASSWORD_HASH and ADMIN_JWT_SECRET",
+  );
 
 let closing = false;
 async function shutdown(signal) {

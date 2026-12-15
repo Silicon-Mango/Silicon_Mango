@@ -360,7 +360,8 @@ npm run admin:hash-password     # asks for the password twice; at least 12 chara
 npm run admin:jwt-secret        # prints a random signing secret
 ```
 
-Put `ADMIN_USERNAME=<name>` and the two printed lines in `backend/.env` (development) or the root
+Put `ADMIN_USERNAME=<email>` (matched case-insensitively; the sign-in form asks for an email) and the
+two printed lines in `backend/.env` (development) or the root
 `.env` (Docker), then restart the API. The password itself is stored nowhere. Production and local
 development share the login but each has its **own** `ADMIN_JWT_SECRET`: anyone holding the secret
 can create valid tokens, so the production one stays on the server only.
@@ -374,6 +375,9 @@ scripts can never read it. Every `/api/v1/admin` route verifies the token itself
 accepted; signature, issuer, audience, expiry, username and password fingerprint must all match);
 the page is only a view. SameSite=Strict means the browser never sends the cookie on a request
 another site starts, which is the CSRF protection.
+
+If sign-in succeeds but the browser drops the `Secure` cookie (plain `http://` on a host other than
+`localhost`), the sign-in form says so instead of failing silently.
 
 Tokens are stateless, so signing out removes the cookie from that browser only. To end every
 session at once: change the password (new hash) or set a new `ADMIN_JWT_SECRET`, then restart.

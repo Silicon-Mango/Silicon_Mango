@@ -119,7 +119,7 @@ export default async function adminRoutes(app, { admin, enquiries, discoveryCall
       const { username, password } = req.body;
       // Always run the (slow) password check so a wrong username takes as long as a wrong password.
       const passwordOk = await verifyPassword(password, admin.passwordHash);
-      const usernameOk = safeEqual(username.trim(), admin.username);
+      const usernameOk = safeEqual(username.trim().toLowerCase(), admin.username);
       if (!passwordOk || !usernameOk) {
         req.log.warn("admin login failed");
         return reply.code(401).send({ error: "invalid_credentials" });

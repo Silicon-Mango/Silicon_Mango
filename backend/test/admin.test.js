@@ -174,6 +174,12 @@ describe("enquiries + admin API", { skip: !DATABASE_URL && "TEST_DATABASE_URL no
       assert.equal((await login("someone", PASSWORD)).res.statusCode, 401);
     });
 
+    it("matches the username case-insensitively", async () => {
+      const { res, token } = await login("  ADMIN ", PASSWORD);
+      assert.equal(res.statusCode, 204);
+      assert.equal(decodeJwt(token).sub, "admin");
+    });
+
     it("signs in with an HS256 JWT in an HttpOnly, Strict, Secure cookie", async () => {
       const { res, setCookie, cookie, token } = await login();
       assert.equal(res.statusCode, 204);
