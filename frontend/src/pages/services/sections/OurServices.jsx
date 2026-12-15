@@ -128,14 +128,8 @@ export default function OurServices({ tubeArtRef, onEnquire }) {
                 </span>
               </div>
               <h3 className="svc-card-title">Website Development</h3>
-              <p className="svc-card-prop">
-                Credible Digital Identities That Win Donor &amp; CSR Trust.
-              </p>
-              <p className="svc-card-desc">
-                Fast, mobile-first, accessible websites built for NGOs, schools, and social
-                enterprises—complete with 80G/12A compliance sections, Razorpay donation gateways,
-                impact report hubs, and easy content updates.
-              </p>
+              <p className="svc-card-prop">Websites That Build Trust.</p>
+              <p className="svc-card-desc">Modern, responsive websites for NGOs, schools, and businesses that turn visitors into supporters.</p>
             </div>
             <div className="svc-card-actions">
               <button
@@ -171,14 +165,8 @@ export default function OurServices({ tubeArtRef, onEnquire }) {
                 </span>
               </div>
               <h3 className="svc-card-title">Software Development</h3>
-              <p className="svc-card-prop">
-                Custom Portals &amp; MIS Built Around Your Exact Programs.
-              </p>
-              <p className="svc-card-desc">
-                End-to-end web and mobile applications—from CSR Volunteer Management Systems and
-                scholarship portals to beneficiary tracking MIS, KoboToolbox integrations, and
-                Learning Management Systems (LMS).
-              </p>
+              <p className="svc-card-prop">Software Built Around Your Needs.</p>
+              <p className="svc-card-desc">Custom web apps, portals, MIS, and management systems designed to simplify your operations.</p>
             </div>
             <div className="svc-card-actions">
               <button
@@ -214,14 +202,8 @@ export default function OurServices({ tubeArtRef, onEnquire }) {
                 </span>
               </div>
               <h3 className="svc-card-title">Workflow Automation</h3>
-              <p className="svc-card-prop">
-                Eliminate Repetitive Admin &amp; Manual Spreadsheet Chaos.
-              </p>
-              <p className="svc-card-desc">
-                Connect your forms, CRMs, emailers, and accounting tools. We automate 80G donor
-                receipts, quarterly donor audit reports, HR attendance logs, and bulk communications
-                using tools like n8n and custom scripts.
-              </p>
+              <p className="svc-card-prop">Less Manual Work. More Productivity.</p>
+              <p className="svc-card-desc">Automate repetitive tasks, connect your tools, and streamline everyday business workflows.</p>
             </div>
             <div className="svc-card-actions">
               <button
@@ -257,12 +239,8 @@ export default function OurServices({ tubeArtRef, onEnquire }) {
                 </span>
               </div>
               <h3 className="svc-card-title">AI Solutions</h3>
-              <p className="svc-card-prop">Practical, Privacy-First AI That Works on Your Data.</p>
-              <p className="svc-card-desc">
-                Turn thousands of PDFs, field surveys, and annual reports into searchable knowledge
-                bases (RAG). We build custom AI assistants, automated resume/grant screeners, and
-                local open-weights AI workflows with zero data leakage.
-              </p>
+              <p className="svc-card-prop">Smarter Workflows. Powered by AI.</p>
+              <p className="svc-card-desc">Build private AI assistants, smart document search, and intelligent automation using your data.</p>
             </div>
             <div className="svc-card-actions">
               <button
@@ -298,14 +276,8 @@ export default function OurServices({ tubeArtRef, onEnquire }) {
                 </span>
               </div>
               <h3 className="svc-card-title">Hardware Solutions</h3>
-              <p className="svc-card-prop">
-                Reliable On-Premise Servers &amp; Office Infrastructure.
-              </p>
-              <p className="svc-card-desc">
-                Stop paying runaway cloud bills for heavy compute or internal storage. We design,
-                assemble, and configure custom workstations, local GPU servers, and low-power edge
-                servers (like Raspberry Pi clusters) tailored to your office workload.
-              </p>
+              <p className="svc-card-prop">Infrastructure That Works for You.</p>
+              <p className="svc-card-desc">Custom servers, workstations, and on-premise infrastructure built for reliable performance.</p>
             </div>
             <div className="svc-card-actions">
               <button
@@ -341,12 +313,8 @@ export default function OurServices({ tubeArtRef, onEnquire }) {
                 </span>
               </div>
               <h3 className="svc-card-title">Open Source Software Deployment</h3>
-              <p className="svc-card-prop">Enterprise Power Without Recurring License Fees.</p>
-              <p className="svc-card-desc">
-                We deploy, customize, and secure battle-tested open-source platforms—including
-                ERPNext, CiviCRM, Frappe LMS, Invoice Ninja, and Listmonk—on your own cloud or local
-                servers.
-              </p>
+              <p className="svc-card-prop">Enterprise Tools. Without Expensive Licenses.</p>
+              <p className="svc-card-desc">Deploy and customize powerful open-source platforms tailored to your business needs.</p>
             </div>
             <div className="svc-card-actions">
               <button
