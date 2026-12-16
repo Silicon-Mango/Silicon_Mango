@@ -9,7 +9,7 @@
  *   - count-up numbers ([data-count-to], [data-count-inview] once in view)
  *   - [data-reveal] / [data-reveal-group] reveals, scroll-lit [data-scroll-words] statement
  *   - ticker speed + lean from Lenis scroll velocity, padlock shackle, footer wordmark
- *   - dialog entrance on `svc:dialogopen`, smooth scroll paused while the dialog is open
+ *   - smooth scroll paused while the discovery dialog (components/discovery) is open
  *
  * Everything is set up imperatively in one effect (the DOM is fully rendered by then) and torn down
  * on unmount: listeners (AbortController), scroll/inView subscriptions, running animations, the
@@ -289,13 +289,6 @@ export function useServicesMotion({ enabled, onReady }) {
         "svc:dialogopen",
         () => {
           if (lenis) lenis.stop();
-          run(
-            animate(
-              dialog,
-              { opacity: [0, 1], scale: [0.95, 1], y: [16, 0] },
-              { type: "spring", stiffness: 380, damping: 32 },
-            ),
-          );
         },
         { signal },
       );

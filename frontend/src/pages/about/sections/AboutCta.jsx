@@ -1,3 +1,4 @@
+import DiscoveryCallLink from "@/components/discovery/DiscoveryCallLink";
 import { Link } from "react-router";
 
 export default function AboutCta() {
@@ -14,7 +15,7 @@ export default function AboutCta() {
               and show where you can stop paying recurring licence costs.
             </p>
             <div className="ct-actions">
-              <Link to="/contact" className="ct-btn">
+              <DiscoveryCallLink className="ct-btn">
                 {" "}
                 Book a Discovery Call{" "}
                 <span className="ct-btn-icon" aria-hidden="true">
@@ -29,7 +30,7 @@ export default function AboutCta() {
                     </svg>{" "}
                   </span>{" "}
                 </span>{" "}
-              </Link>{" "}
+              </DiscoveryCallLink>{" "}
               <Link to="/services" className="ct-textlink">
                 Explore Our Solutions
               </Link>

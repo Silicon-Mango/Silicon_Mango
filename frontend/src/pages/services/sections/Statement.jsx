@@ -20,8 +20,8 @@ export default function Statement() {
             <span>Of our team comes from the social sector</span>
           </li>
           <li>
-            <strong data-count-to="30" data-count-suffix=" min" data-count-inview="">
-              30 min
+            <strong data-count-to="45" data-count-suffix=" min" data-count-inview="">
+              45 min
             </strong>{" "}
             <span>Free discovery call with our tech leadership</span>
           </li>

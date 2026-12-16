@@ -1,0 +1,409 @@
+/* ==========================================================================
+   Enquiry result popup (components/forms/EnquiryResultDialog.jsx)
+   Centred card on large screens, bottom sheet with a notched close button on
+   phones. The warm glow at the top is the site's sunset CTA, softened.
+   ========================================================================== */
+
+.enq-result {
+  --enq-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --enq-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --enq-accent: #f59e0b;
+  --enq-accent-soft: #fde6c2;
+  --enq-mark: #0f2922;
+  --enq-glow: rgba(245, 158, 11, 0.2);
+  position: fixed;
+  width: min(460px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink, #10201b);
+  overflow: visible;
+  font-family:
+    "Inter",
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+}
+.enq-result--error {
+  --enq-accent: #c2410c;
+  --enq-accent-soft: #fde0d2;
+  --enq-mark: #ffffff;
+  --enq-glow: rgba(194, 65, 12, 0.14);
+}
+.enq-result:not([open]) {
+  display: none;
+}
+.enq-result::backdrop {
+  background: rgba(10, 23, 19, 0.55);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  animation: enq-fade 0.3s ease both;
+}
+.enq-result.is-closing::backdrop {
+  animation: enq-fade 0.22s ease reverse both;
+}
+
+.enq-result .enq-result-panel {
+  position: relative;
+  padding: 44px 32px 32px;
+  text-align: center;
+  border-radius: 24px;
+  background: radial-gradient(120% 70% at 50% 0%, var(--enq-glow), transparent 62%), #ffffff;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.6) inset,
+    0 40px 80px -24px rgba(10, 23, 19, 0.45);
+  animation: enq-pop-in 0.42s var(--enq-ease-out) both;
+}
+.enq-result.is-closing .enq-result-panel {
+  animation: enq-pop-out 0.22s ease-in both;
+}
+
+.enq-result .enq-result-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--border, #e2e7e1);
+  border-radius: 50%;
+  background: #ffffff;
+  color: var(--ink-soft, #33443e);
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    color 0.2s,
+    transform 0.2s;
+  animation: enq-fade 0.3s 0.1s ease both;
+}
+.enq-result .enq-result-close:hover {
+  background: var(--tile, #eeefeb);
+  color: var(--ink, #10201b);
+  transform: rotate(90deg);
+}
+.enq-result .enq-result-close:focus-visible {
+  outline: 2px solid var(--forest-700, #1f4d3f);
+  outline-offset: 2px;
+}
+.enq-result .enq-result-close .i {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* Badge: scalloped halo + core, a mark that draws itself, sparks that burst */
+.enq-result .enq-result-badge {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  margin: 0 auto 22px;
+}
+.enq-result .enq-result-shape {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.enq-result .enq-result-halo {
+  fill: var(--enq-accent-soft);
+  transform-origin: 60px 60px;
+  animation:
+    enq-badge-in 0.6s 0.08s var(--enq-spring) both,
+    enq-spin 24s linear 0.7s infinite;
+}
+.enq-result .enq-result-core {
+  fill: var(--enq-accent);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: enq-badge-in 0.55s 0.16s var(--enq-spring) both;
+}
+.enq-result .enq-result-mark {
+  fill: none;
+  stroke: var(--enq-mark);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: enq-draw 0.42s 0.5s var(--enq-ease-out) forwards;
+}
+.enq-result .enq-result-spark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  margin: -3.5px 0 0 -3.5px;
+  border-radius: 50%;
+  background: var(--enq-accent);
+  opacity: 0;
+  animation: enq-spark 0.9s calc(0.45s + var(--i) * 0.03s) var(--enq-ease-out) forwards;
+}
+.enq-result .enq-result-spark:nth-child(even) {
+  width: 5px;
+  height: 5px;
+  margin: -2.5px 0 0 -2.5px;
+}
+.enq-result--error .enq-result-spark {
+  display: none;
+}
+
+.enq-result .enq-result-title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  color: var(--ink, #10201b);
+  animation: enq-rise 0.5s 0.3s var(--enq-ease-out) both;
+}
+.enq-result .enq-result-text {
+  max-width: 34ch;
+  margin: 12px auto 0;
+  font-size: 15.5px;
+  line-height: 1.6;
+  color: var(--muted, #55665f);
+  animation: enq-rise 0.5s 0.38s var(--enq-ease-out) both;
+}
+.enq-result .enq-result-text strong {
+  font-weight: 600;
+  color: var(--ink, #10201b);
+}
+
+.enq-result .enq-result-actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 28px;
+  animation: enq-rise 0.5s 0.5s var(--enq-ease-out) both;
+}
+.enq-result .enq-result-actions--split {
+  grid-template-columns: 1fr 1fr;
+}
+.enq-result .enq-result-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--forest-900, #0f2922);
+  color: #ffffff;
+  font: inherit;
+  font-size: 15.5px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    transform 0.2s;
+}
+.enq-result .enq-result-btn:hover {
+  background: #173d33;
+  color: #ffffff;
+  text-decoration: none;
+}
+.enq-result .enq-result-btn:active {
+  transform: scale(0.98);
+}
+.enq-result .enq-result-btn:focus-visible {
+  outline: 2px solid var(--forest-700, #1f4d3f);
+  outline-offset: 3px;
+}
+.enq-result .enq-result-btn .i {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.enq-result .enq-result-btn--wa {
+  background: #1f8f4e;
+}
+.enq-result .enq-result-btn--wa:hover {
+  background: #187a41;
+}
+.enq-result .enq-result-link {
+  margin-top: 16px;
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  color: var(--ink-soft, #33443e);
+  font: inherit;
+  font-size: 14.5px;
+  text-decoration: underline;
+  text-decoration-color: var(--amber, #f59e0b);
+  text-underline-offset: 4px;
+  cursor: pointer;
+  animation: enq-rise 0.5s 0.56s var(--enq-ease-out) both;
+}
+.enq-result .enq-result-link:hover {
+  color: var(--ink, #10201b);
+}
+.enq-result .enq-result-link:focus-visible {
+  outline: 2px solid var(--forest-700, #1f4d3f);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+/* Phones: bottom sheet; the close button sits in a notch cut into its top */
+@media (max-width: 640px) {
+  .enq-result {
+    width: 100%;
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+    margin: auto 0 0;
+    padding-top: 22px;
+  }
+  .enq-result .enq-result-panel {
+    padding: 40px 22px calc(22px + env(safe-area-inset-bottom));
+    border-radius: 28px 28px 0 0;
+    -webkit-mask: radial-gradient(circle 30px at 50% 0, transparent 29px, #000 30px);
+    mask: radial-gradient(circle 30px at 50% 0, transparent 29px, #000 30px);
+    animation-name: enq-sheet-in;
+    animation-duration: 0.5s;
+  }
+  .enq-result.is-closing .enq-result-panel {
+    animation-name: enq-sheet-out;
+  }
+  .enq-result .enq-result-close {
+    top: 0;
+    right: auto;
+    left: 50%;
+    width: 44px;
+    height: 44px;
+    margin-left: -22px;
+    border: 0;
+    box-shadow: 0 6px 18px -6px rgba(10, 23, 19, 0.35);
+  }
+  .enq-result .enq-result-close:hover {
+    transform: none;
+  }
+  .enq-result.is-closing .enq-result-close {
+    animation: enq-fade 0.15s ease reverse both;
+  }
+  .enq-result .enq-result-title {
+    font-size: 24px;
+  }
+  .enq-result .enq-result-actions--split {
+    grid-template-columns: 1fr;
+  }
+}
+
+@keyframes enq-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes enq-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes enq-pop-out {
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+}
+@keyframes enq-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes enq-sheet-out {
+  to {
+    transform: translateY(100%);
+  }
+}
+@keyframes enq-badge-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4) rotate(-30deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes enq-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes enq-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes enq-spark {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateY(-30px) scale(0.4);
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateY(-74px) scale(1);
+  }
+}
+@keyframes enq-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enq-result::backdrop,
+  .enq-result .enq-result-panel,
+  .enq-result .enq-result-close,
+  .enq-result .enq-result-halo,
+  .enq-result .enq-result-core,
+  .enq-result .enq-result-title,
+  .enq-result .enq-result-text,
+  .enq-result .enq-result-actions,
+  .enq-result .enq-result-link {
+    animation: none;
+  }
+  .enq-result .enq-result-mark {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .enq-result .enq-result-spark {
+    display: none;
+  }
+}

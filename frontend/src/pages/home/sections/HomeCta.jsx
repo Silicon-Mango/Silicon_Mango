@@ -1,4 +1,4 @@
-import { Link } from "react-router";
+import DiscoveryCallLink from "@/components/discovery/DiscoveryCallLink";
 
 export default function HomeCta() {
   return (
@@ -13,7 +13,7 @@ export default function HomeCta() {
               A free 45-minute discovery call. We audit your workflows, find the manual bottlenecks,
               and show where you can stop paying recurring licence costs.
             </p>{" "}
-            <Link to="/contact" className="ct-btn">
+            <DiscoveryCallLink className="ct-btn">
               {" "}
               Book a Discovery Call{" "}
               <span className="ct-btn-icon" aria-hidden="true">
@@ -28,7 +28,7 @@ export default function HomeCta() {
                   </svg>{" "}
                 </span>{" "}
               </span>{" "}
-            </Link>
+            </DiscoveryCallLink>
           </div>
         </div>
         <ul className="ct-contacts">

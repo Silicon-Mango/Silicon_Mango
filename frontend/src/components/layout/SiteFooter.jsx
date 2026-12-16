@@ -1,3 +1,4 @@
+import DiscoveryCallLink from "@/components/discovery/DiscoveryCallLink";
 import { Link } from "react-router";
 
 export default function SiteFooter() {
@@ -72,7 +73,7 @@ export default function SiteFooter() {
                 <Link to="/services#why-choose-us">Our Approach (Zero Lock-In)</Link>
               </li>
               <li>
-                <Link to="/services#discovery-call">Book a Discovery Call</Link>
+                <DiscoveryCallLink>Book a Discovery Call</DiscoveryCallLink>
               </li>
               <li>
                 <Link to="/contact">Contact Us</Link>

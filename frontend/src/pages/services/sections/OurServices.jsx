@@ -115,21 +115,29 @@ export default function OurServices({ tubeArtRef, onEnquire }) {
             </svg>
           </figure>
           {/* Card a: Website Development */}
-          <article className="svc-card" id="pillar-website">
+          <article className="svc-card svc-card--media" id="pillar-website">
             <div>
               <div className="svc-card-top">
-                <div className="svc-card-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24">
-                    <use href="#ic-website" />
-                  </svg>
-                </div>{" "}
+                <figure className="svc-card-media" aria-hidden="true">
+                  <img
+                    src="/images/services/svc-website.webp?v=3"
+                    alt=""
+                    width="874"
+                    height="741"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </figure>
                 <span className="svc-card-num" aria-hidden="true">
                   01
                 </span>
               </div>
               <h3 className="svc-card-title">Website Development</h3>
               <p className="svc-card-prop">Websites That Build Trust.</p>
-              <p className="svc-card-desc">Modern, responsive websites for NGOs, schools, and businesses that turn visitors into supporters.</p>
+              <p className="svc-card-desc">
+                Modern, responsive websites for NGOs, schools, and businesses that turn visitors
+                into supporters.
+              </p>
             </div>
             <div className="svc-card-actions">
               <button
@@ -152,21 +160,29 @@ export default function OurServices({ tubeArtRef, onEnquire }) {
             </div>
           </article>
           {/* Card b: Software Development */}
-          <article className="svc-card" id="pillar-apps">
+          <article className="svc-card svc-card--media" id="pillar-apps">
             <div>
               <div className="svc-card-top">
-                <div className="svc-card-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24">
-                    <use href="#ic-software" />
-                  </svg>
-                </div>{" "}
+                <figure className="svc-card-media" aria-hidden="true">
+                  <img
+                    src="/images/services/svc-software.webp?v=4"
+                    alt=""
+                    width="883"
+                    height="894"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </figure>
                 <span className="svc-card-num" aria-hidden="true">
                   02
                 </span>
               </div>
               <h3 className="svc-card-title">Software Development</h3>
               <p className="svc-card-prop">Software Built Around Your Needs.</p>
-              <p className="svc-card-desc">Custom web apps, portals, MIS, and management systems designed to simplify your operations.</p>
+              <p className="svc-card-desc">
+                Custom web apps, portals, MIS, and management systems designed to simplify your
+                operations.
+              </p>
             </div>
             <div className="svc-card-actions">
               <button
@@ -189,21 +205,29 @@ export default function OurServices({ tubeArtRef, onEnquire }) {
             </div>
           </article>
           {/* Card c: Workflow Automation */}
-          <article className="svc-card" id="pillar-automation">
+          <article className="svc-card svc-card--media" id="pillar-automation">
             <div>
               <div className="svc-card-top">
-                <div className="svc-card-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24">
-                    <use href="#ic-automation" />
-                  </svg>
-                </div>{" "}
+                <figure className="svc-card-media" aria-hidden="true">
+                  <img
+                    src="/images/services/svc-automation.webp?v=3"
+                    alt=""
+                    width="876"
+                    height="750"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </figure>
                 <span className="svc-card-num" aria-hidden="true">
                   03
                 </span>
               </div>
               <h3 className="svc-card-title">Workflow Automation</h3>
               <p className="svc-card-prop">Less Manual Work. More Productivity.</p>
-              <p className="svc-card-desc">Automate repetitive tasks, connect your tools, and streamline everyday business workflows.</p>
+              <p className="svc-card-desc">
+                Automate repetitive tasks, connect your tools, and streamline everyday business
+                workflows.
+              </p>
             </div>
             <div className="svc-card-actions">
               <button
@@ -240,7 +264,10 @@ export default function OurServices({ tubeArtRef, onEnquire }) {
               </div>
               <h3 className="svc-card-title">AI Solutions</h3>
               <p className="svc-card-prop">Smarter Workflows. Powered by AI.</p>
-              <p className="svc-card-desc">Build private AI assistants, smart document search, and intelligent automation using your data.</p>
+              <p className="svc-card-desc">
+                Build private AI assistants, smart document search, and intelligent automation using
+                your data.
+              </p>
             </div>
             <div className="svc-card-actions">
               <button
@@ -277,7 +304,10 @@ export default function OurServices({ tubeArtRef, onEnquire }) {
               </div>
               <h3 className="svc-card-title">Hardware Solutions</h3>
               <p className="svc-card-prop">Infrastructure That Works for You.</p>
-              <p className="svc-card-desc">Custom servers, workstations, and on-premise infrastructure built for reliable performance.</p>
+              <p className="svc-card-desc">
+                Custom servers, workstations, and on-premise infrastructure built for reliable
+                performance.
+              </p>
             </div>
             <div className="svc-card-actions">
               <button
@@ -314,7 +344,9 @@ export default function OurServices({ tubeArtRef, onEnquire }) {
               </div>
               <h3 className="svc-card-title">Open Source Software Deployment</h3>
               <p className="svc-card-prop">Enterprise Tools. Without Expensive Licenses.</p>
-              <p className="svc-card-desc">Deploy and customize powerful open-source platforms tailored to your business needs.</p>
+              <p className="svc-card-desc">
+                Deploy and customize powerful open-source platforms tailored to your business needs.
+              </p>
             </div>
             <div className="svc-card-actions">
               <button

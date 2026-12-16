@@ -574,24 +574,22 @@
   background: #ece6d6;
 }
 
+/* All six tiles share one light surface. Fixed-size art frames keep titles
+   level across a row and the links are pinned to the bottom, so the top and
+   bottom edges of every card's content line up. */
 .svc-card {
   position: relative;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 40px;
-  min-height: 560px;
-  padding: 40px 36px 32px;
+  gap: 32px;
+  padding: 36px 32px 28px;
   overflow: hidden;
   isolation: isolate;
   background: var(--tile);
   color: var(--ink);
   box-shadow: inset 0 0 0 1px rgba(10, 23, 19, 0.05);
-  transition:
-    background-color 0.35s var(--ease-out),
-    box-shadow 0.35s var(--ease-out);
 }
-/* Amber hairline that draws across the top on hover */
+/* The one hover cue: an amber hairline drawn across the top */
 .svc-card::before {
   content: "";
   position: absolute;
@@ -602,27 +600,20 @@
   transform-origin: left;
   transition: transform 0.6s var(--ease-out);
 }
-.svc-card:hover::before {
+.svc-card:hover::before,
+.svc-card:focus-within::before {
   transform: scaleX(1);
 }
-.svc-card:nth-of-type(even) {
-  background: var(--forest-950);
-  color: var(--on-dark);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
-}
-.svc-card:nth-of-type(odd):hover {
-  background: #e5e7e2;
-}
-.svc-card:nth-of-type(even):hover {
-  background: var(--forest-900);
-}
 
-/* Number on top, icon drops down to sit with the title */
+/* Number on top, artwork/icon below it, then the title */
 .svc-card-top {
   display: flex;
   flex-direction: column-reverse;
   align-items: stretch;
-  gap: 64px;
+  gap: 48px;
+}
+.svc-card--media .svc-card-top {
+  gap: 24px;
 }
 .svc-card-num {
   display: flex;
@@ -650,65 +641,74 @@
   border: 1px solid rgba(31, 77, 63, 0.18);
   background: rgba(255, 255, 255, 0.55);
   color: var(--forest-700);
-  transition:
-    transform 0.4s var(--ease-out),
-    border-color 0.4s var(--ease-out);
+  transition: transform 0.5s var(--ease-out);
 }
 .svc-card-icon svg {
   width: 28px;
   height: 28px;
 }
-.svc-card:nth-of-type(even) .svc-card-icon {
-  border-color: rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.04);
-  color: #fff;
-}
 .svc-card:hover .svc-card-icon {
-  transform: translateY(-4px);
-  border-color: var(--amber);
+  transform: translateY(-3px);
 }
+
+/* Artwork: every illustration is fitted into the same frame, so each
+   carries the same visual weight whatever its own proportions */
+.svc-card-media {
+  position: relative;
+  margin: 0;
+  aspect-ratio: 6 / 5;
+}
+.svc-card-media img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: transform 0.6s var(--ease-out);
+}
+.svc-card:hover .svc-card-media img {
+  transform: translateY(-4px);
+}
+
 .svc-card-title {
-  margin-top: 28px;
-  font-size: clamp(26px, 2.1vw, 32px);
-  line-height: 1.12;
+  margin-top: 0;
+  font-size: clamp(24px, 1.75vw, 28px);
+  line-height: 1.15;
   letter-spacing: -0.03em;
   font-weight: 500;
   color: inherit;
   text-wrap: balance;
 }
+.svc-card-top + .svc-card-title {
+  margin-top: 24px;
+}
 .svc-card-prop {
-  margin-top: 14px;
-  font-size: 15.5px;
+  margin-top: 12px;
+  font-size: 15px;
   font-weight: 600;
   line-height: 1.4;
   letter-spacing: -0.01em;
   color: var(--forest-700);
   text-wrap: balance;
 }
-.svc-card:nth-of-type(even) .svc-card-prop {
-  color: #fcd34d;
-}
 .svc-card-desc {
-  margin-top: 14px;
-  max-width: 34ch;
+  margin-top: 12px;
+  max-width: 36ch;
   font-size: 14.5px;
   line-height: 1.65;
   color: var(--muted);
 }
-.svc-card:nth-of-type(even) .svc-card-desc {
-  color: var(--on-dark-muted);
-}
 
-/* Actions: quiet text links, like "Explore →", set off by a hairline */
+/* Actions: quiet text links set off by a hairline, pinned to the bottom so
+   the rule lines up across a row */
 .svc-card-actions {
   display: flex;
   align-items: center;
   gap: 24px;
-  padding-top: 20px;
+  margin-top: auto;
+  padding-top: 16px;
   border-top: 1px solid rgba(10, 23, 19, 0.1);
-}
-.svc-card:nth-of-type(even) .svc-card-actions {
-  border-top-color: rgba(255, 255, 255, 0.1);
 }
 .svc-card-enquire,
 .svc-card-explore {
@@ -749,6 +749,7 @@
 @media (prefers-reduced-motion: reduce) {
   .svc-card::before,
   .svc-card-icon,
+  .svc-card-media img,
   .svc-card-explore .i {
     transition: none;
   }
@@ -763,46 +764,6 @@
     grid-column: 1 / -1;
     aspect-ratio: 16 / 6;
   }
-  .svc-card:nth-of-type(n) {
-    background: var(--tile);
-    color: var(--ink);
-  }
-  .svc-card:nth-of-type(4n + 2),
-  .svc-card:nth-of-type(4n + 3) {
-    background: var(--forest-950);
-    color: var(--on-dark);
-  }
-  .svc-card:nth-of-type(n) .svc-card-icon { color: var(--forest-700); }
-  .svc-card:nth-of-type(n) .svc-card-prop { color: var(--forest-700); }
-  .svc-card:nth-of-type(n) .svc-card-desc { color: var(--muted); }
-  .svc-card:nth-of-type(4n + 2) .svc-card-icon,
-  .svc-card:nth-of-type(4n + 3) .svc-card-icon { color: #fff; }
-  .svc-card:nth-of-type(4n + 2) .svc-card-prop,
-  .svc-card:nth-of-type(4n + 3) .svc-card-prop { color: #fcd34d; }
-  .svc-card:nth-of-type(4n + 2) .svc-card-desc,
-  .svc-card:nth-of-type(4n + 3) .svc-card-desc { color: var(--on-dark-muted); }
-  .svc-card:nth-of-type(n) .svc-card-icon {
-    border-color: rgba(31, 77, 63, 0.18);
-    background: rgba(255, 255, 255, 0.55);
-  }
-  .svc-card:nth-of-type(4n + 2) .svc-card-icon,
-  .svc-card:nth-of-type(4n + 3) .svc-card-icon {
-    border-color: rgba(255, 255, 255, 0.14);
-    background: rgba(255, 255, 255, 0.04);
-  }
-  .svc-card:nth-of-type(n) .svc-card-actions { border-top-color: rgba(10, 23, 19, 0.1); }
-  .svc-card:nth-of-type(4n + 2) .svc-card-actions,
-  .svc-card:nth-of-type(4n + 3) .svc-card-actions { border-top-color: rgba(255, 255, 255, 0.1); }
-  .svc-card:nth-of-type(n) {
-    box-shadow: inset 0 0 0 1px rgba(10, 23, 19, 0.05);
-  }
-  .svc-card:nth-of-type(4n + 2),
-  .svc-card:nth-of-type(4n + 3) {
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
-  }
-  .svc-card {
-    min-height: 500px;
-  }
 }
 @media (max-width: 639.98px) {
   .svc-cards {
@@ -811,13 +772,11 @@
   .svc-cards-art {
     aspect-ratio: 16 / 7;
   }
-
   .svc-card {
-    min-height: 0;
     padding: 32px 24px 24px;
   }
   .svc-card-top {
-    gap: 40px;
+    gap: 36px;
   }
   .svc-card-title {
     font-size: 26px;

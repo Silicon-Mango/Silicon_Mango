@@ -4,12 +4,18 @@
  * Escape closes, the page behind is inert), centred on large screens and a bottom sheet with the
  * close button in a notch on phones. Opening it plays a short chime (lib/chime.js).
  *
+ * Shared by the enquiry form and the discovery call dialog. Its stylesheet (enquiry-result.css) is
+ * global, so the popup looks the same on every page.
+ *
  * Props
- *   alert    the form's alert ({ type: "success", ... } or { fallback: true, ... }); null = closed
+ *   alert    the form's alert ({ type: "success", ... } or { fallback: true, ... }); null = closed.
+ *            Optional wording overrides: title, text (a node), and on success link
+ *            ({ href, label }: an extra button before "Done")
  *   onClose  called once the popup has closed (the form then clears its alert)
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { playChime } from "@/lib/chime";
+import "./enquiry-result.css";
 
 const CLOSE_MS = 220;
 
@@ -108,13 +114,27 @@ export default function EnquiryResultDialog({ alert, onClose }) {
         {kind === "success" ? (
           <>
             <h2 className="enq-result-title" id="enqResultTitle">
-              Thank you, {firstName}!
+              {alert?.title ?? `Thank you, ${firstName}!`}
             </h2>
             <p className="enq-result-text" id="enqResultText">
-              Your enquiry for <strong>{alert?.service}</strong> has been received. Our team will
-              review your needs and respond within 1-2 business days with clear next steps.
+              {alert?.text ?? (
+                <>
+                  Your enquiry for <strong>{alert?.service}</strong> has been received. Our team
+                  will review your needs and respond within 1-2 business days with clear next steps.
+                </>
+              )}
             </p>
-            <div className="enq-result-actions">
+            <div className={`enq-result-actions${alert?.link ? " enq-result-actions--split" : ""}`}>
+              {alert?.link && (
+                <a
+                  className="enq-result-btn enq-result-btn--wa"
+                  href={alert.link.href}
+                  target="_blank"
+                  rel="noopener"
+                >
+                  {alert.link.label}
+                </a>
+              )}
               <button type="button" className="enq-result-btn" onClick={close} autoFocus>
                 Done
               </button>
@@ -123,10 +143,10 @@ export default function EnquiryResultDialog({ alert, onClose }) {
         ) : (
           <>
             <h2 className="enq-result-title" id="enqResultTitle">
-              We couldn’t send your enquiry
+              {alert?.title ?? "We couldn’t send your enquiry"}
             </h2>
             <p className="enq-result-text" id="enqResultText">
-              Please try again, or send it to us directly:
+              {alert?.text ?? "Please try again, or send it to us directly:"}
             </p>
             <div className="enq-result-actions enq-result-actions--split">
               <a className="enq-result-btn" href={alert?.mailtoHref}>

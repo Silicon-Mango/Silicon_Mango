@@ -363,7 +363,7 @@ readable source isn't published.
 | Form | Where | Today | Fields (`name` attributes / ids) |
 |---|---|---|---|
 | Project enquiry | Services and Contact pages, `#svcEnquiryForm` (`components/forms/EnquiryForm.jsx`) | Saved through `POST /api/v1/enquiries`, managed in the admin panel. If the API can't be reached, the visitor gets the pre-filled Email / WhatsApp links instead | `name`, `email`, `phone`, `organization`, `organizationType`, `service`, `description` |
-| Discovery call slot | Services dialog, `#discoverySlotForm` | Validates, then offers a pre-filled email (mailto); the booking API is built but not wired up yet | `#slotName`, `#slotEmail`, `#slotDay`, `#slotTime` |
+| Discovery call slot | Services dialog, `#discoverySlotForm` | Books a slot through the API (invite + Meet link); falls back to a pre-filled email / WhatsApp when booking is unavailable | `#slotName`, `#slotOrg`, `#slotEmail`, `#slotMobile`, `#slotDay`, `#slotTime` |
 
 The contact page's old four-field form (name, email, subject, message) never sent anything. It was
 replaced by the enquiry form, so every lead lands in one place.
@@ -631,9 +631,10 @@ Frontend side:
 
 - Done: `src/lib/api.js` (a small `fetch` wrapper that reads `VITE_API_BASE_URL`), the enquiry form
   and the admin panel use it.
-- To do: replace the discovery dialog's `Phase 2:` submit function with the booking API, and rebuild the discovery call dialog on the reference's flow (calendar, slot list, organisation /
-  name / email / mobile, confirmation with the Meet link), loading slots from the availability
-  endpoint.
+- Done: the discovery dialog loads open slots from the availability endpoint and books through
+  `POST /api/v1/discovery-calls` (name, organization, email, mobile, day, slot; confirmation with the
+  Meet link). If booking is off (503), full, or the API can't be reached, it offers the Email /
+  WhatsApp hand-off links instead.
 - Run the backend on `:8000` locally. The dev server already proxies `/api`.
 
 Docker side: `docker-compose.yml` runs `frontend`, `backend` and `db` (PostgreSQL 17, with a named

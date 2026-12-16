@@ -1,4 +1,5 @@
 /* Background video autoplay ref. */
+import DiscoveryCallLink from "@/components/discovery/DiscoveryCallLink";
 import { Link } from "react-router";
 import { cssText } from "@/lib/cssText";
 import { mutedAutoplay } from "@/lib/mutedAutoplay";
@@ -50,13 +51,13 @@ export default function HomeHero() {
                   "display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important; align-items: center; gap: 12px;",
                 )}
               >
-                <Link to="/contact" className="btn-hero-primary" style={{ whiteSpace: "nowrap" }}>
+                <DiscoveryCallLink className="btn-hero-primary" style={{ whiteSpace: "nowrap" }}>
                   {" "}
                   Book a Discovery Call{" "}
                   <svg className="i i-arrow" aria-hidden="true">
                     <use href="#i-arrow-right" />
                   </svg>{" "}
-                </Link>{" "}
+                </DiscoveryCallLink>{" "}
                 <Link to="/services" className="btn-hero-outline" style={{ whiteSpace: "nowrap" }}>
                   {" "}
                   Explore Our Solutions{" "}

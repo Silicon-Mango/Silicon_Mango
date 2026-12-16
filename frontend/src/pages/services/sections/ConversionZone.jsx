@@ -31,11 +31,11 @@ export default function ConversionZone({ enquiry, onOpenDiscovery }) {
               </h2>
               <p className="svc-discovery-copy">
                 You don’t need a technical specification document to talk to us. Book a free
-                30-minute Discovery Call directly with our tech leadership. We’ll audit your current
+                45-minute Discovery Call directly with our tech leadership. We’ll audit your current
                 bottlenecks, suggest practical quick wins, and recommend the most cost-effective
                 roadmap—even if you don’t hire us.
               </p>
-              <p className="svc-discovery-sub">What We Cover in 30 Minutes:</p>
+              <p className="svc-discovery-sub">What We Cover in 45 Minutes:</p>
               <ul className="svc-checklist">
                 <li>
                   <svg className="i" aria-hidden="true">

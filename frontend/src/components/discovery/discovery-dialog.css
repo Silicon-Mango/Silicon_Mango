@@ -1,0 +1,267 @@
+/* ==========================================================================
+   Discovery call dialog. Self-contained (dcd- classes, own tokens) so it looks the same over any
+   page's stylesheet bundle. Matches the contact page's form card: light grey tile, square white
+   fields, amber square button, Inter at medium weight.
+   ========================================================================== */
+
+html.dcd-lock {
+  overflow: hidden;
+}
+
+.dcd-dialog {
+  --dcd-ink: #10201b;
+  --dcd-ink-soft: #33443e;
+  --dcd-muted: #55665f;
+  --dcd-tile: #eeefeb;
+  --dcd-line: #cfd8d1;
+  --dcd-forest: #0f2922;
+  --dcd-amber: #f59e0b;
+  --dcd-amber-600: #d97706;
+  --dcd-danger: #b42318;
+
+  box-sizing: border-box;
+  width: min(620px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  margin: auto;
+  padding: 40px;
+  border: 0;
+  border-radius: 0;
+  background: var(--dcd-tile);
+  color: var(--dcd-ink);
+  font-family:
+    Inter,
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+  box-shadow: 0 40px 80px -24px rgba(0, 0, 0, 0.5);
+  overflow: auto;
+}
+.dcd-dialog[open] {
+  animation: dcd-in 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.dcd-dialog::backdrop {
+  background: rgba(10, 23, 19, 0.6);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+@keyframes dcd-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dcd-dialog[open] {
+    animation: none;
+  }
+}
+.dcd-dialog *,
+.dcd-dialog *::before,
+.dcd-dialog *::after {
+  box-sizing: border-box;
+}
+
+.dcd-dialog .dcd-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--dcd-ink);
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+.dcd-dialog .dcd-close:hover {
+  background: rgba(16, 32, 27, 0.08);
+}
+.dcd-dialog .dcd-close svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+}
+
+.dcd-dialog .dcd-title {
+  margin: 0 36px 0 0;
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  color: var(--dcd-ink);
+}
+.dcd-dialog .dcd-intro {
+  margin: 10px 0 28px;
+  color: var(--dcd-muted);
+  font-size: 15.5px;
+}
+
+.dcd-dialog .dcd-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 20px;
+}
+.dcd-dialog .dcd-label {
+  display: block;
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--dcd-ink-soft);
+}
+.dcd-dialog .dcd-req {
+  color: #c2410c;
+}
+
+.dcd-dialog .dcd-input {
+  display: block;
+  width: 100%;
+  height: 48px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--dcd-line);
+  border-radius: 0;
+  background: #fff;
+  color: var(--dcd-ink);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.3;
+  box-shadow: none;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+.dcd-dialog .dcd-input::placeholder {
+  color: #8a9892;
+  opacity: 1;
+}
+.dcd-dialog .dcd-input:hover {
+  border-color: #aebbb3;
+}
+.dcd-dialog .dcd-input:focus {
+  outline: 0;
+  border-color: var(--dcd-forest);
+  box-shadow: 0 0 0 3px rgba(15, 41, 34, 0.14);
+}
+.dcd-dialog .dcd-input[aria-invalid="true"] {
+  border-color: var(--dcd-danger);
+}
+.dcd-dialog select.dcd-input {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 40px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2310201b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  cursor: pointer;
+}
+.dcd-dialog select.dcd-input option:disabled {
+  color: #9aa7a1;
+}
+
+.dcd-dialog .dcd-note {
+  margin: 20px 0 0;
+  color: var(--dcd-ink-soft);
+}
+
+.dcd-dialog .dcd-alert {
+  margin-top: 20px;
+  padding: 14px 16px;
+  border: 1px solid var(--dcd-line);
+  border-radius: 0;
+  background: #fff;
+  color: var(--dcd-ink);
+  font-size: 14.5px;
+}
+.dcd-dialog .dcd-alert[hidden] {
+  display: none;
+}
+.dcd-dialog .dcd-alert--warning {
+  border-color: #f3d089;
+  background: #fef3c7;
+  color: #6b4204;
+}
+.dcd-dialog .dcd-alert--success {
+  border-color: #a7e3c6;
+  background: #e8f7ef;
+  color: #0f4a33;
+}
+.dcd-dialog .dcd-alert-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+.dcd-dialog .dcd-alert-actions a,
+.dcd-dialog .dcd-alert-actions button {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 0;
+  background: var(--dcd-forest);
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+.dcd-dialog .dcd-alert-actions a:hover,
+.dcd-dialog .dcd-alert-actions button:hover {
+  background: var(--dcd-ink);
+}
+
+.dcd-dialog .dcd-submit {
+  display: block;
+  width: 100%;
+  height: 48px;
+  margin: 24px 0 0;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 0;
+  background: var(--dcd-amber);
+  color: #1c1303;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    opacity 0.2s;
+}
+.dcd-dialog .dcd-submit:hover:not(:disabled) {
+  background: var(--dcd-amber-600);
+}
+.dcd-dialog .dcd-submit:focus-visible,
+.dcd-dialog .dcd-close:focus-visible,
+.dcd-dialog .dcd-alert-actions a:focus-visible,
+.dcd-dialog .dcd-alert-actions button:focus-visible {
+  outline: 2px solid var(--dcd-forest);
+  outline-offset: 3px;
+}
+.dcd-dialog .dcd-submit:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+@media (max-width: 560px) {
+  .dcd-dialog {
+    padding: 28px 20px;
+  }
+  .dcd-dialog .dcd-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
