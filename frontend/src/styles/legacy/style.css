@@ -1480,7 +1480,7 @@ body {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  padding: 120px 0 160px;
+  padding: 120px 0 400px; /* room below the rows for the village in the sun */
   /* fades in from the white logo strip above, so there is no seam */
   background: linear-gradient(180deg, #ffffff 0, #f4e9de 260px) #f4e9de;
   font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -1490,28 +1490,100 @@ body {
 .org-logos:has(+ .ps-section) {
   border-bottom: 0;
 }
-/* Sunrise: a half circle rising from the bottom edge, deep red at its
-   centre warming out to orange and a yellow rim */
-.ps-section::before {
-  content: "";
+/* Sunrise over the village: the photo sits inside a half circle rising from
+   the bottom edge. Layers, back to front: warm light spilling into the cream,
+   the photo, a red-to-gold sunrise tint, and a glowing gold rim. The rows
+   overlap its sky; the village and the people show below them. */
+.ps-sun {
   position: absolute;
   z-index: -1;
   left: 50%;
   bottom: 0;
-  width: min(1240px, 88vw);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  transform: translate(-50%, 50%);
-  background: radial-gradient(
-    circle closest-side,
-    #b8322c 0%,
-    #c64a2c 18%,
-    #d8702e 42%,
-    #e58f32 66%,
-    #e5ae3d 88%,
-    #e3bb44 100%
-  );
+  width: min(1240px, 92vw);
+  aspect-ratio: 2 / 1;
+  transform: translateX(-50%);
   pointer-events: none;
+}
+.ps-sun::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 150%;
+  aspect-ratio: 2 / 1;
+  transform: translateX(-50%);
+  background: radial-gradient(
+    circle farthest-side at 50% 100%,
+    rgba(236, 150, 62, 0.42) 0%,
+    rgba(236, 150, 62, 0.22) 62%,
+    rgba(236, 150, 62, 0) 100%
+  );
+}
+/* the disc clips the photo and its light to the curve */
+.ps-sun-disc {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  isolation: isolate;
+}
+.ps-sun-img,
+.ps-sun-rim,
+.ps-sun-disc::after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+.ps-sun-img {
+  display: block;
+  object-fit: cover;
+  object-position: 50% 100%;
+  /* a touch larger than the curve, so the photo's own cut edge never shows */
+  transform: scale(1.04);
+  transform-origin: 50% 100%;
+}
+/* sunrise tint: deep red low in the middle, warming to gold at the rim */
+.ps-sun-disc::after {
+  content: "";
+  z-index: 1;
+  background: radial-gradient(
+    circle farthest-side at 50% 100%,
+    rgba(184, 50, 44, 0.5) 0%,
+    rgba(216, 112, 46, 0.34) 45%,
+    rgba(229, 174, 61, 0.28) 80%,
+    rgba(227, 187, 68, 0.55) 100%
+  );
+  mix-blend-mode: soft-light;
+}
+.ps-sun-rim {
+  z-index: 2;
+  box-shadow:
+    inset 0 0 0 2px rgba(239, 196, 84, 0.95),
+    inset 0 0 48px 6px rgba(245, 176, 66, 0.55);
+}
+
+/* Entrance: the sun lifts into place and brightens */
+.ps-sun-armed .ps-sun {
+  translate: 0 14%;
+  opacity: 0;
+}
+.ps-sun-in .ps-sun {
+  translate: 0 0;
+  opacity: 1;
+  transition:
+    translate 1.8s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 1.2s ease;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ps-sun-in .ps-sun-rim {
+    animation: ps-sun-breathe 6s ease-in-out 1.8s infinite alternate;
+  }
+}
+@keyframes ps-sun-breathe {
+  from { opacity: 1; }
+  to { opacity: 0.7; }
 }
 .ps-container {
   width: 100%;
@@ -1659,7 +1731,7 @@ body {
 /* Tablet: heading stacks */
 @media (max-width: 991.98px) {
   .ps-section {
-    padding: 96px 0 140px;
+    padding: 96px 0 300px;
   }
   .ps-head {
     grid-template-columns: minmax(0, 1fr);
@@ -1678,10 +1750,12 @@ body {
 /* Phone: each row stacks challenge over solution, labels move into the tiles */
 @media (max-width: 767.98px) {
   .ps-section {
-    padding: 80px 0 120px;
+    padding: 80px 0 250px;
   }
-  .ps-section::before {
-    width: 160vw;
+  /* nearly the whole half circle stays on screen, so the people at its
+     right are not cut off */
+  .ps-sun {
+    width: 112vw;
   }
   .ps-container {
     padding: 0 20px;

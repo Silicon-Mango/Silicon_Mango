@@ -1,10 +1,17 @@
-/* Rows reveal one by one (useStaggeredRowReveal). */
+/* Rows reveal one by one (useStaggeredRowReveal); the sunrise lifts into place once (useInViewOnce). */
 import { useRef } from "react";
+import { useInViewOnce } from "../hooks/useInViewOnce";
 import { useStaggeredRowReveal } from "../hooks/useStaggeredRowReveal";
 
 export default function WhySiliconMango() {
   const sectionRef = useRef(null);
   useStaggeredRowReveal(sectionRef);
+  useInViewOnce(sectionRef, {
+    targetSelector: ".ps-sun",
+    armedClass: "ps-sun-armed",
+    inClass: "ps-sun-in",
+    threshold: 0.2,
+  });
 
   return (
     <section
@@ -13,6 +20,23 @@ export default function WhySiliconMango() {
       id="why-silicon-mango"
       aria-labelledby="ps-heading"
     >
+      {/* Sunrise over the village: a half circle rising from the bottom edge */}
+      <div className="ps-sun" aria-hidden="true">
+        <div className="ps-sun-disc">
+          <img
+            className="ps-sun-img"
+            src="/images/village-sunrise.webp"
+            srcSet="/images/village-sunrise-820.webp 820w, /images/village-sunrise.webp 1628w"
+            sizes="(min-width: 768px) min(1240px, 92vw), 112vw"
+            width="1628"
+            height="794"
+            alt=""
+            loading="lazy"
+            decoding="async"
+          />
+          <span className="ps-sun-rim" />
+        </div>
+      </div>
       <div className="ps-container">
         <div className="ps-head">
           <h2 className="ps-heading" id="ps-heading">
