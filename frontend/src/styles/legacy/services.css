@@ -1354,44 +1354,46 @@ body.svc-page {
   height: 52px;
 }
 .svc-page .svc-brand-name {
-  font-size: 17px;
-  font-weight: 600;
-  letter-spacing: -0.025em;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
 }
 
 /* Tagline under the wordmark: follows the header's light/dark ink */
 .svc-page .svc-brand-text {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
 }
 .svc-page .svc-brand-name {
   line-height: 1.05;
 }
 .svc-page .svc-brand-tag {
   display: block;
-  font-size: 11.5px;
-  font-weight: 500;
-  letter-spacing: 0.01em;
+  text-align: center;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.35px;
   line-height: 1;
   white-space: nowrap;
-  color: var(--nav-soft);
+  color: var(--nav-ink);
+  opacity: 0.9;
   transition: color 0.3s;
 }
 .svc-page .svc-brand-tag .tagline-pipe {
   color: var(--amber-600);
-  margin: 0 5px;
+  margin: 0 4px;
+  font-weight: 400;
+  opacity: 0.85;
 }
 .svc-page .svc-header.is-dark .svc-brand-tag .tagline-pipe {
   color: var(--amber);
 }
 @media (max-width: 479.98px) {
   .svc-page .svc-brand-tag {
-    display: block;
-    font-size: 10px;
-  }
-  .svc-page .svc-brand-tag .tagline-pipe {
-    margin: 0 3px;
+    font-size: 9.5px;
   }
 }
 
