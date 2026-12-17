@@ -25,34 +25,59 @@ export const DEFS = [
   { row: 2, col: 1, name: "Admin", edges: { top: +1, right: +1, bottom: 0, left: +1 } },
 ];
 
-/** SVG path of a jigsaw piece with the given edges (legacy piecePath(), same output string). */
+const KNOB_R = 20; // knob/socket radius on the shared edge
+const GAP = 3; // each piece is inset this much, so neighbours sit 2 * GAP apart
+const CORNER = 0; // tile corner radius (0 = sharp square corners)
+
+/*
+ * Edge layout, walked clockwise: start corner, unit direction along the edge, outward normal.
+ * The knob/socket circle is centred on the midpoint of the original (un-inset) edge, so a knob of
+ * radius R - GAP and the neighbour's socket of radius R + GAP leave the same 2 * GAP seam.
+ */
+const EDGES = [
+  { key: "top", mid: [S / 2, 0], u: [1, 0], n: [0, -1] },
+  { key: "right", mid: [S, S / 2], u: [0, 1], n: [1, 0] },
+  { key: "bottom", mid: [S / 2, S], u: [-1, 0], n: [0, 1] },
+  { key: "left", mid: [0, S / 2], u: [0, -1], n: [-1, 0] },
+];
+
+const f = (v) => +v.toFixed(2);
+const pt = (x, y) => `${f(x)} ${f(y)}`;
+
+/**
+ * SVG path of a jigsaw tile with the given edges: inset by GAP, corners rounded by CORNER.
+ * Edge value: 0 = flat, -1 = tab bulging out, +1 = socket cut in (legacy sign convention).
+ */
 export function piecePath(edges) {
-  const r = 20;
-  const p = (S - 2 * r) / 2; // 70
-  const t = 2 * r; // 40
-  let d = "M 0 0 ";
-  if (edges.top === 0) d += "h " + S + " ";
-  else {
-    const sw = edges.top > 0 ? 0 : 1;
-    d += "h " + p + " a " + r + " " + r + " 0 0 " + sw + " " + t + " 0 h " + p + " ";
-  }
-  if (edges.right === 0) d += "v " + S + " ";
-  else {
-    const sw = edges.right > 0 ? 0 : 1;
-    d += "v " + p + " a " + r + " " + r + " 0 0 " + sw + " 0 " + t + " v " + p + " ";
-  }
-  if (edges.bottom === 0) d += "h " + -S + " ";
-  else {
-    const sw = edges.bottom > 0 ? 0 : 1;
-    d += "h " + -p + " a " + r + " " + r + " 0 0 " + sw + " " + -t + " 0 h " + -p + " ";
-  }
-  if (edges.left === 0) d += "v " + -S + " ";
-  else {
-    const sw = edges.left > 0 ? 0 : 1;
-    d += "v " + -p + " a " + r + " " + r + " 0 0 " + sw + " 0 " + -t + " v " + -p + " ";
-  }
-  d += "Z";
-  return d;
+  const lo = GAP;
+  const hi = S - GAP;
+  // Clockwise corners of the inset square (top-left, top-right, bottom-right, bottom-left)
+  const corners = [
+    [lo, lo],
+    [hi, lo],
+    [hi, hi],
+    [lo, hi],
+  ];
+  let d = `M ${pt(lo + CORNER, lo)} `;
+  EDGES.forEach((e, i) => {
+    const kind = edges[e.key];
+    if (kind !== 0) {
+      const tab = kind < 0;
+      const R = tab ? KNOB_R - GAP : KNOB_R + GAP;
+      const dx = Math.sqrt(R * R - GAP * GAP);
+      // Edge line sits GAP inside the original edge
+      const bx = e.mid[0] - e.n[0] * GAP;
+      const by = e.mid[1] - e.n[1] * GAP;
+      d += `L ${pt(bx - e.u[0] * dx, by - e.u[1] * dx)} `;
+      d += `A ${R} ${R} 0 ${tab ? 1 : 0} ${tab ? 1 : 0} ${pt(bx + e.u[0] * dx, by + e.u[1] * dx)} `;
+    }
+    // Run to the next corner and round it
+    const [cx, cy] = corners[(i + 1) % 4];
+    const next = EDGES[(i + 1) % 4].u;
+    d += `L ${pt(cx - e.u[0] * CORNER, cy - e.u[1] * CORNER)} `;
+    if (CORNER > 0) d += `Q ${pt(cx, cy)} ${pt(cx + next[0] * CORNER, cy + next[1] * CORNER)} `;
+  });
+  return d + "Z";
 }
 
 /** Shape of the Silicon Mango piece, the drop-target silhouette and its plasma trail. */

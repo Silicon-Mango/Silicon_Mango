@@ -1,7 +1,7 @@
 /*
  * SVG content the legacy puzzle script injected with innerHTML (index.html, "NGO Ecosystem Puzzle
- * Gateway Controller"): DEPT_ICONS, initGrid() (#gridGroup and #plasmaTrailsGroup) and
- * triggerPlasmaBurstSVG() (#plasmaWaveLayer). Same elements and attributes, written as JSX.
+ * Gateway Controller"): DEPT_ICONS, initGrid() (#gridGroup and #plasmaTrailsGroup). The expanding
+ * plasma burst (triggerPlasmaBurstSVG) was removed. Same elements and attributes, written as JSX.
  */
 import { DRAGGER_PATH, PIECES, TARGET_X, TARGET_Y } from "./geometry";
 
@@ -80,6 +80,7 @@ export function DepartmentPieces() {
       style={delayStyle(p.delay)}
     >
       <path className="fill" d={p.path} />
+      <circle className="icon-chip" cx="90" cy="68" r="25" />
       <g className="dept-icon" transform="translate(90, 68)">
         {DEPT_ICONS[p.name]}
       </g>
@@ -108,35 +109,6 @@ export function PlasmaTrails() {
         <PlasmaUnit key={p.name} x={p.x} y={p.y} delay={p.delay} path={p.path} />
       ))}
       <PlasmaUnit x={TARGET_X} y={TARGET_Y} delay={0} path={DRAGGER_PATH} />
-    </>
-  );
-}
-
-/** Contents of #plasmaWaveLayer once the ecosystem is energized: two expanding plasma waves. */
-export function PlasmaBurst() {
-  return (
-    <>
-      <circle cx="480" cy="460" r="40" fill="url(#corePlasma)">
-        <animate attributeName="r" from="20" to="350" dur="1.5s" fill="freeze" />
-        <animate
-          attributeName="opacity"
-          values="0;1;0.22"
-          keyTimes="0;0.32;1"
-          dur="1.5s"
-          fill="freeze"
-        />
-      </circle>
-      <circle cx="300" cy="280" r="40" fill="url(#plasma)">
-        <animate attributeName="r" from="40" to="440" dur="2.0s" begin="0.18s" fill="freeze" />
-        <animate
-          attributeName="opacity"
-          values="0;0.92;0.18"
-          keyTimes="0;0.38;1"
-          dur="2.0s"
-          begin="0.18s"
-          fill="freeze"
-        />
-      </circle>
     </>
   );
 }

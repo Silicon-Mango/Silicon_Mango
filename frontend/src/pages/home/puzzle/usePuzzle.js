@@ -3,9 +3,12 @@
  * in the legacy index.html (everything after its session bypass check):
  *   - drag the Silicon Mango piece (pointer events, clamped to the board, "near" highlight within
  *     105 units, snap when released within 95) or click the "Drop Here" target to glide it in
- *   - on snap: ease-out glide, lock sound + chord (Web Audio), energized state, plasma burst, and
- *     2.8s later unlock the website
- *   - skip button and overlay logo unlock immediately (fade out, hidden after 850ms)
+ *   - on snap: ease-out glide, lock sound + chord (Web Audio), energized state, and 1.8s later
+ *     unlock the website
+ *   - unlocking plays the light-sweep reveal: an amber band crosses the board, then the overlay
+ *     dissolves top to bottom (hidden after 1750ms) while <body class="puzzle-revealing"> fades the
+ *     hero video and text in beneath it
+ *   - skip button and overlay logo unlock immediately with the same reveal
  *   - unlocking stores sessionStorage sm_puzzle_solved=true and plays the hero video, which is
  *     paused while the puzzle is shown
  *   - changing the hash to #puzzle clears the flag and reloads the page
@@ -21,6 +24,7 @@ import { flushSync } from "react-dom";
 import { S, START_X, START_Y, TARGET_X, TARGET_Y, VB_H, VB_W } from "./geometry";
 
 export const SOLVED_KEY = "sm_puzzle_solved";
+const REVEAL_CLASS = "puzzle-revealing";
 
 /** Warm "energize" sound: a precision lock click followed by a harmonic chord swell. */
 function playEnergizeAudio(audio) {
@@ -73,7 +77,8 @@ function playEnergizeAudio(audio) {
  *   plus the view state PuzzleOverlay renders:
  *   dragger   "idle" | "hold" | "snapped" | "lit" (class of the Silicon Mango piece)
  *   near      piece is close to the target
- *   energized puzzle solved (overlay lit, target hidden, plasma burst, new subhead)
+ *   moved     piece has been picked up at least once (hint arrow hidden for good)
+ *   energized puzzle solved (overlay lit, target hidden, board glow, new subhead)
  *   unlocked  website unlocked (overlay fading out, body scroll released)
  *   hidden    overlay fade finished (display: none)
  */
@@ -85,6 +90,7 @@ export function usePuzzle(enabled) {
   const draggerRef = useRef(null);
   const [dragger, setDragger] = useState("idle");
   const [near, setNear] = useState(false);
+  const [moved, setMoved] = useState(false);
   const [energized, setEnergized] = useState(false);
   const [unlocked, setUnlocked] = useState(false);
   const [hidden, setHidden] = useState(false);
@@ -133,6 +139,7 @@ export function usePuzzle(enabled) {
         // Storage unavailable (private mode): the puzzle simply shows again next time
       }
 
+      document.body.classList.add(REVEAL_CLASS);
       flushSync(() => setUnlocked(true));
       heroVideo()
         ?.play()
@@ -141,7 +148,9 @@ export function usePuzzle(enabled) {
       later(() => {
         flushSync(() => setHidden(true));
         window.dispatchEvent(new Event("scroll")); // let the header re-check what's behind it
-      }, 850);
+      }, 1750);
+      // Page reveal animations finish by ~2.4s; drop the class so they never replay
+      later(() => document.body.classList.remove(REVEAL_CLASS), 2700);
     }
 
     // Pause hero video while puzzle is in progress to conserve resources
@@ -169,8 +178,13 @@ export function usePuzzle(enabled) {
       { signal },
     );
 
+    // Board rect is measured once per drag (not on every move) to avoid layout thrash on phones
+    let rect = null;
+    let pending = null;
+    let moveFrame = 0;
+
     function toSvgCoords(clientX, clientY) {
-      const r = svgEl.getBoundingClientRect();
+      const r = rect || svgEl.getBoundingClientRect();
       if (r.width === 0 || r.height === 0) return { x: 0, y: 0 };
       return {
         x: (clientX - r.left) * (VB_W / r.width),
@@ -211,6 +225,7 @@ export function usePuzzle(enabled) {
       state.snapped = true;
 
       setNear(false);
+      setMoved(true);
       setDragger("snapped");
 
       animateGlideToTarget(glideMs, () => {
@@ -221,19 +236,21 @@ export function usePuzzle(enabled) {
           setDragger("lit");
         });
 
-        // Wait 2.8 seconds after energize celebration, then unlock full landing page
-        later(unlockWebsite, 2800);
+        // Let the energized board glow for a moment, then reveal the landing page
+        later(unlockWebsite, 1800);
       });
     }
 
     function startDrag(e) {
       if (state.snapped) return;
+      rect = svgEl.getBoundingClientRect();
       const p = toSvgCoords(e.clientX, e.clientY);
       state.dragging = true;
       state.offsetX = p.x - state.dragX;
       state.offsetY = p.y - state.dragY;
 
       setDragger("hold");
+      setMoved(true);
       try {
         draggerGroupEl.setPointerCapture(e.pointerId);
       } catch {
@@ -245,7 +262,18 @@ export function usePuzzle(enabled) {
 
     function onMove(e) {
       if (!state.dragging) return;
-      const p = toSvgCoords(e.clientX, e.clientY);
+      pending = { x: e.clientX, y: e.clientY };
+      if (!moveFrame) {
+        // Apply at most one transform per display frame, using the latest pointer position
+        moveFrame = requestAnimationFrame(applyMove);
+      }
+      if (e.cancelable) e.preventDefault();
+    }
+
+    function applyMove() {
+      moveFrame = 0;
+      if (!state.dragging || !pending) return;
+      const p = toSvgCoords(pending.x, pending.y);
       const nx = Math.max(-20, Math.min(VB_W - S + 20, p.x - state.offsetX));
       const ny = Math.max(-20, Math.min(VB_H - S + 15, p.y - state.offsetY));
 
@@ -253,12 +281,14 @@ export function usePuzzle(enabled) {
       state.dragY = ny;
       updateDraggerTransform(nx, ny);
       setNear(Math.hypot(nx - TARGET_X, ny - TARGET_Y) < 105);
-
-      if (e.cancelable) e.preventDefault();
     }
 
     function onUp(e) {
       if (!state.dragging) return;
+      if (pending) applyMove();
+      pending = null;
+      cancelAnimationFrame(moveFrame);
+      moveFrame = 0;
       state.dragging = false;
       try {
         draggerGroupEl.releasePointerCapture(e.pointerId);
@@ -284,7 +314,9 @@ export function usePuzzle(enabled) {
       listeners.abort();
       timers.forEach(clearTimeout);
       cancelAnimationFrame(frame);
+      cancelAnimationFrame(moveFrame);
       audio.ctx?.close();
+      document.body.classList.remove(REVEAL_CLASS);
     };
   }, [enabled]);
 
@@ -296,6 +328,7 @@ export function usePuzzle(enabled) {
     draggerRef,
     dragger,
     near,
+    moved,
     energized,
     unlocked,
     hidden,

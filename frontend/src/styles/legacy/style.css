@@ -3143,7 +3143,7 @@ body.puzzle-active {
   width: 100vw;
   height: 100vh;
   height: 100dvh;
-  background: radial-gradient(ellipse 72% 55% at 50% 42%, #141829 0%, #090b14 58%, #05060b 100%);
+  background: radial-gradient(ellipse 75% 60% at 50% 42%, #14223d 0%, #0b1528 55%, #060b16 100%);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -3155,7 +3155,7 @@ body.puzzle-active {
   visibility: visible;
   transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.8s ease, background 1.2s ease;
   -webkit-font-smoothing: antialiased;
-  color: #e8e9f3;
+  color: #ffffff;
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   box-sizing: border-box;
 }
@@ -3168,24 +3168,143 @@ body.puzzle-active {
 }
 
 #puzzleOverlay.puzzle-dismissed {
+  pointer-events: none !important;
+  /* Light-sweep reveal: the sweep crosses the board (0-0.85s), then the overlay dissolves from
+     top to bottom (0.65-1.65s). Opacity/visibility only finish the job once it is transparent. */
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, transparent 40%, #000 60%, #000 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, transparent 40%, #000 60%, #000 100%);
+  -webkit-mask-size: 100% 250%;
+  mask-size: 100% 250%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  animation: puzzleDissolve 1s cubic-bezier(0.45, 0, 0.25, 1) 0.65s both;
   opacity: 0 !important;
   visibility: hidden !important;
-  pointer-events: none !important;
+  transition: opacity 0.1s linear 1.6s, visibility 0s linear 1.7s;
 }
 
-/* Subtle architectural micro-grid & ambient star-matrix */
+@keyframes puzzleDissolve {
+  from { -webkit-mask-position: 0 100%; mask-position: 0 100%; }
+  to   { -webkit-mask-position: 0 0; mask-position: 0 0; }
+}
+
+/* Amber band of light that passes across the completed board */
+#puzzleOverlay .board-sweep-band {
+  opacity: 0;
+  mix-blend-mode: screen;
+}
+
+#puzzleOverlay.puzzle-dismissed .board-sweep-band {
+  animation: puzzleSweep 0.85s cubic-bezier(0.45, 0, 0.25, 1) both;
+}
+
+@keyframes puzzleSweep {
+  0%   { transform: translateX(0); opacity: 0; }
+  15%  { opacity: 1; }
+  85%  { opacity: 1; }
+  100% { transform: translateX(980px); opacity: 0; }
+}
+
+/* Header, prompt, arrow and skip button soften while the light passes */
+#puzzleOverlay .top-header,
+#puzzleOverlay .footer-wrap,
+#puzzleOverlay .puzzle-skip-btn {
+  transition: opacity 0.5s ease 0.3s;
+}
+
+#puzzleOverlay.puzzle-dismissed .top-header,
+#puzzleOverlay.puzzle-dismissed .footer-wrap,
+#puzzleOverlay.puzzle-dismissed .puzzle-skip-btn {
+  opacity: 0;
+}
+
+/* The website beneath: the hero video fades up as the overlay dissolves, then the header and
+   hero text follow in sequence. Runs once while <body class="puzzle-revealing">. */
+body.puzzle-revealing .hero-bg-video {
+  animation: smRevealFade 1.4s ease 0.6s both;
+}
+
+body.puzzle-revealing #svcHeader {
+  animation: smRevealFade 0.8s ease 1s both;
+}
+
+body.puzzle-revealing .home-hero-bg .head-white,
+body.puzzle-revealing .home-hero-bg .head-para,
+body.puzzle-revealing .home-hero-bg .hero-philosophy,
+body.puzzle-revealing .home-hero-bg .hero-cta-actions {
+  animation: smRevealRise 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+body.puzzle-revealing .home-hero-bg .head-white { animation-delay: 0.9s; }
+body.puzzle-revealing .home-hero-bg .head-para { animation-delay: 1.02s; }
+body.puzzle-revealing .home-hero-bg .hero-philosophy { animation-delay: 1.14s; }
+body.puzzle-revealing .home-hero-bg .hero-cta-actions { animation-delay: 1.26s; }
+
+@keyframes smRevealFade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes smRevealRise {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Reduced motion: a plain fade, no sweep, no dissolve, nothing moves */
+@media (prefers-reduced-motion: reduce) {
+  #puzzleOverlay.puzzle-dismissed {
+    animation: none;
+    -webkit-mask-image: none;
+    mask-image: none;
+    transition: opacity 0.6s ease, visibility 0s linear 0.6s;
+  }
+  #puzzleOverlay.puzzle-dismissed .board-sweep-band {
+    animation: none;
+  }
+  body.puzzle-revealing .hero-bg-video,
+  body.puzzle-revealing #svcHeader,
+  body.puzzle-revealing .home-hero-bg .head-white,
+  body.puzzle-revealing .home-hero-bg .head-para,
+  body.puzzle-revealing .home-hero-bg .hero-philosophy,
+  body.puzzle-revealing .home-hero-bg .hero-cta-actions {
+    animation: none;
+  }
+}
+
+/* Decorative blue/amber sweeps behind everything */
+#puzzleOverlay .puzzle-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+#puzzleOverlay .puzzle-bg--portrait {
+  display: none;
+}
+
+@media (max-aspect-ratio: 1/1) {
+  #puzzleOverlay .puzzle-bg--landscape {
+    display: none;
+  }
+  #puzzleOverlay .puzzle-bg--portrait {
+    display: block;
+  }
+}
+
+/* Ambient star-matrix */
 #puzzleOverlay::before {
   content: "";
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(rgba(255, 255, 255, 0.018) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.018) 1px, transparent 1px),
     radial-gradient(1px 1px at 18% 26%, rgba(255, 255, 255, 0.28), transparent 60%),
     radial-gradient(1px 1px at 76% 18%, rgba(255, 255, 255, 0.22), transparent 60%),
     radial-gradient(1px 1px at 84% 72%, rgba(255, 255, 255, 0.20), transparent 60%),
     radial-gradient(1px 1px at 14% 82%, rgba(255, 255, 255, 0.18), transparent 60%);
-  background-size: 48px 48px, 48px 48px, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+  background-size: 100% 100%;
   mask-image: radial-gradient(ellipse 80% 70% at 50% 48%, #000 30%, transparent 90%);
   -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 48%, #000 30%, transparent 90%);
   pointer-events: none;
@@ -3196,7 +3315,7 @@ body.puzzle-active {
   content: "";
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at 50% 45%, rgba(251, 191, 36, 0.12) 0%, rgba(245, 158, 11, 0.04) 40%, transparent 70%);
+  background: radial-gradient(circle at 50% 45%, rgba(245, 158, 11, 0.16) 0%, rgba(229, 143, 50, 0.05) 40%, transparent 70%);
   opacity: 0;
   transition: opacity 1.2s cubic-bezier(0.16, 1, 0.3, 1);
   pointer-events: none;
@@ -3211,13 +3330,13 @@ body.puzzle-active {
   position: absolute;
   top: 18px;
   right: 24px;
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  color: #cbd5e1;
-  font-size: 12.5px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  font-size: 13px;
   font-weight: 500;
-  padding: 6px 14px;
-  border-radius: 9999px;
+  padding: 8px 16px;
+  border-radius: 999px;
   cursor: pointer;
   z-index: 10;
   backdrop-filter: blur(8px);
@@ -3231,9 +3350,9 @@ body.puzzle-active {
 }
 
 #puzzleOverlay .puzzle-skip-btn:hover {
-  background: rgba(251, 191, 36, 0.15);
-  border-color: rgba(251, 191, 36, 0.45);
-  color: #fbbf24;
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #10201b;
   transform: translateY(-1px);
 }
 
@@ -3315,25 +3434,25 @@ body.puzzle-active {
 
 #puzzleOverlay .headline {
   margin: 0;
-  font-size: clamp(18px, 2.6vw, 28px);
-  font-weight: 300;
-  letter-spacing: 3.5px;
+  font-size: clamp(20px, 2.8vw, 32px);
+  font-weight: 500;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   line-height: 1.15;
-  color: #d8dcef;
+  color: #ffffff;
   transition: color 0.7s ease, text-shadow 0.7s ease;
 }
 
 #puzzleOverlay.lit .headline {
-  color: #fef3c7;
-  text-shadow: 0 0 28px rgba(251, 191, 36, 0.35);
+  color: #ffffff;
+  text-shadow: 0 0 28px rgba(245, 158, 11, 0.35);
 }
 
 #puzzleOverlay .subhead {
   margin: 5px auto 0;
-  font-size: clamp(11.5px, 1.4vw, 13px);
-  font-weight: 400;
-  color: #727996;
+  font-size: clamp(12.5px, 1.4vw, 15px);
+  font-weight: 500;
+  color: #ffffff;
   max-width: 520px;
   line-height: 1.4;
   letter-spacing: 0.2px;
@@ -3341,7 +3460,7 @@ body.puzzle-active {
 }
 
 #puzzleOverlay.lit .subhead {
-  color: #cbd2e8;
+  color: #ffffff;
 }
 
 /* SVG Puzzle Stage */
@@ -3371,17 +3490,31 @@ body.puzzle-active {
 
 /* Base Jigsaw Piece (Dull System State) */
 #puzzleOverlay .pc .fill {
-  fill: #121626;
-  stroke: #262d47;
-  stroke-width: 1.5;
+  fill: url(#pcGlass);
+  stroke: url(#pcEdge);
+  stroke-width: 1.2;
   transition: fill 0.7s ease, stroke 0.7s ease, filter 0.7s ease;
 }
 
+/* Round chip behind each department icon */
+#puzzleOverlay .pc .icon-chip {
+  fill: rgba(255, 255, 255, 0.1);
+  stroke: rgba(255, 255, 255, 0.3);
+  stroke-width: 1;
+  pointer-events: none;
+  transition: fill 0.7s ease, stroke 0.7s ease;
+}
+
+#puzzleOverlay.lit .pc .icon-chip {
+  fill: rgba(245, 158, 11, 0.12);
+  stroke: rgba(245, 158, 11, 0.55);
+}
+
 #puzzleOverlay .pc .dept-icon {
-  color: #5b6485;
+  color: #ffffff;
   stroke: currentColor;
   fill: none;
-  stroke-width: 1.75;
+  stroke-width: 1.6;
   stroke-linecap: round;
   stroke-linejoin: round;
   pointer-events: none;
@@ -3394,8 +3527,8 @@ body.puzzle-active {
 }
 
 #puzzleOverlay .pc .label {
-  fill: #8c95b5;
-  font-size: 14px;
+  fill: #ffffff;
+  font-size: 15px;
   font-weight: 500;
   text-anchor: middle;
   dominant-baseline: central;
@@ -3411,17 +3544,17 @@ body.puzzle-active {
 }
 
 #puzzleOverlay .target .fill {
-  fill: rgba(251, 191, 36, 0.035);
-  stroke: #fbbf24;
-  stroke-width: 1.5;
-  stroke-dasharray: 5 5;
+  fill: rgba(245, 158, 11, 0.04);
+  stroke: #f59e0b;
+  stroke-width: 1.25;
+  stroke-dasharray: 6 6;
   opacity: 0.5;
   animation: puzzleBreathe 2.2s ease-in-out infinite;
   transition: fill 0.3s ease, stroke-width 0.3s ease, opacity 0.3s ease;
 }
 
 #puzzleOverlay .target.near .fill {
-  fill: rgba(251, 191, 36, 0.12);
+  fill: rgba(245, 158, 11, 0.14);
   stroke-width: 2.2;
   stroke-dasharray: none;
   opacity: 0.95;
@@ -3429,8 +3562,8 @@ body.puzzle-active {
 }
 
 #puzzleOverlay .target .target-label {
-  fill: rgba(251, 191, 36, 0.45);
-  font-size: 10px;
+  fill: #ffffff;
+  font-size: 11px;
   letter-spacing: 3px;
   text-transform: uppercase;
   font-weight: 600;
@@ -3458,10 +3591,17 @@ body.puzzle-active {
 }
 
 #puzzleOverlay .dragger .fill {
-  fill: #271e0d;
-  stroke: #fbbf24;
-  stroke-width: 2.2;
-  filter: drop-shadow(0 0 12px rgba(251, 191, 36, 0.45));
+  fill: url(#pcMango);
+  stroke: #f59e0b;
+  stroke-width: 1.5;
+  filter: drop-shadow(0 0 12px rgba(245, 158, 11, 0.45));
+}
+
+#puzzleOverlay .dragger .logo-chip {
+  fill: rgba(245, 158, 11, 0.1);
+  stroke: rgba(245, 158, 11, 0.4);
+  stroke-width: 1;
+  pointer-events: none;
 }
 
 #puzzleOverlay .dragger .sm-logo-img {
@@ -3471,9 +3611,9 @@ body.puzzle-active {
 }
 
 #puzzleOverlay .dragger .label {
-  fill: #fef3c7;
+  fill: #ffffff;
   font-weight: 600;
-  font-size: 14px;
+  font-size: 15.5px;
   letter-spacing: 0.5px;
 }
 
@@ -3487,47 +3627,81 @@ body.puzzle-active {
 }
 
 /* Energize Cascade Across All Pieces */
-#puzzleOverlay.energized .pc .fill {
+/* Completed board: a warm halo around the outer edge of the whole puzzle */
+#puzzleOverlay .board-halo {
+  fill: none;
+  stroke: #f59e0b;
+  stroke-width: 14;
+  opacity: 0;
+  filter: blur(14px);
+  pointer-events: none;
+  transition: opacity 1.4s ease 0.5s;
+}
+
+#puzzleOverlay .board-edge {
+  fill: none;
+  stroke: #fde68a;
+  stroke-width: 1.5;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1s ease 0.6s;
+}
+
+#puzzleOverlay .svg-wrap.energized .board-halo {
+  opacity: 0.85;
+  animation: puzzleHaloBreathe 3s ease-in-out 2s infinite;
+}
+
+#puzzleOverlay .svg-wrap.energized .board-edge {
+  opacity: 0.9;
+}
+
+@keyframes puzzleHaloBreathe {
+  0%, 100% { opacity: 0.85; }
+  50%      { opacity: 0.5; }
+}
+
+#puzzleOverlay .svg-wrap.energized .pc .fill {
   animation: puzzleFillCharge 1.5s cubic-bezier(.25, .7, .25, 1) forwards;
   animation-delay: var(--delay, 0ms);
 }
-#puzzleOverlay.energized .pc .dept-icon {
+#puzzleOverlay .svg-wrap.energized .pc .dept-icon {
   animation: puzzleIconCharge 1.5s ease forwards;
   animation-delay: var(--delay, 0ms);
 }
-#puzzleOverlay.energized .pc .label {
+#puzzleOverlay .svg-wrap.energized .pc .label {
   animation: puzzleLabelCharge 1.5s ease forwards;
   animation-delay: var(--delay, 0ms);
 }
 
-#puzzleOverlay.energized .dragger .fill {
+#puzzleOverlay .svg-wrap.energized .dragger .fill {
   animation: puzzleFillCharge 1.5s cubic-bezier(.25, .7, .25, 1) forwards;
   animation-delay: 0ms;
 }
-#puzzleOverlay.energized .dragger .sm-logo-img {
+#puzzleOverlay .svg-wrap.energized .dragger .sm-logo-img {
   filter: drop-shadow(0 0 14px rgba(254, 240, 138, 0.85));
 }
-#puzzleOverlay.energized .dragger .label {
+#puzzleOverlay .svg-wrap.energized .dragger .label {
   animation: puzzleLabelCharge 1.5s ease forwards;
   animation-delay: 0ms;
 }
 
 @keyframes puzzleFillCharge {
-  0%   { fill: #121626; stroke: #262d47; filter: none; }
-  32%  { fill: #6e440c; stroke: #fef08a; filter: drop-shadow(0 0 22px #fbbf24); }
-  68%  { fill: #25223d; stroke: #fbbf24; filter: drop-shadow(0 0 14px rgba(251, 191, 36, 0.8)); }
-  100% { fill: #1a1f38; stroke: #fbbf24; filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.55)); }
+  0%   { fill: rgba(255, 255, 255, 0.17); stroke: rgba(180, 200, 245, 0.45); filter: none; }
+  32%  { fill: rgba(245, 158, 11, 0.35); stroke: #fef08a; filter: drop-shadow(0 0 22px #fbbf24); }
+  68%  { fill: rgba(245, 158, 11, 0.16); stroke: #fbbf24; filter: drop-shadow(0 0 14px rgba(251, 191, 36, 0.8)); }
+  100% { fill: rgba(245, 158, 11, 0.12); stroke: #fbbf24; stroke-width: 1.6; filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.85)) drop-shadow(0 0 16px rgba(245, 158, 11, 0.5)); }
 }
 
 @keyframes puzzleIconCharge {
-  0%   { color: #5b6485; filter: none; }
+  0%   { color: #ffffff; filter: none; }
   32%  { color: #ffffff; filter: drop-shadow(0 0 12px #fef08a); }
-  100% { color: #fbbf24; filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.65)); }
+  100% { color: #ffffff; filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.65)); }
 }
 
 @keyframes puzzleLabelCharge {
-  0%   { fill: #8c95b5; }
-  32%  { fill: #fef9c3; filter: drop-shadow(0 0 10px rgba(254, 240, 138, 0.7)); }
+  0%   { fill: #ffffff; }
+  32%  { fill: #ffffff; filter: drop-shadow(0 0 10px rgba(254, 240, 138, 0.7)); }
   100% { fill: #ffffff; filter: none; }
 }
 
@@ -3568,15 +3742,15 @@ body.puzzle-active {
   pointer-events: none;
 }
 
-#puzzleOverlay.energized .plasma-unit .plasma-glow {
+#puzzleOverlay .svg-wrap.energized .plasma-unit .plasma-glow {
   animation: puzzleTrailRun 1.45s ease-out forwards;
   animation-delay: calc(var(--delay, 0ms) + 50ms);
 }
-#puzzleOverlay.energized .plasma-unit .trail {
+#puzzleOverlay .svg-wrap.energized .plasma-unit .trail {
   animation: puzzleTrailRun 1.45s ease-out forwards;
   animation-delay: calc(var(--delay, 0ms) + 50ms);
 }
-#puzzleOverlay.energized .plasma-unit .plasma-sustained {
+#puzzleOverlay .svg-wrap.energized .plasma-unit .plasma-sustained {
   animation: puzzleSustainedFlow 4s linear infinite;
   animation-delay: calc(var(--delay, 0ms) + 1050ms);
 }
@@ -3607,12 +3781,82 @@ body.puzzle-active {
 }
 
 #puzzleOverlay .prompt {
-  color: #7d85a6;
+  color: #ffffff;
   font-size: 13px;
   margin: 0;
+  display: flex;
+  justify-content: center;
   line-height: 1.4;
   letter-spacing: 0.2px;
   transition: color 0.4s ease;
+}
+
+#puzzleOverlay .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+#puzzleOverlay .prompt-arrow {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 4.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#puzzleOverlay .dragger.hold .fill,
+#puzzleOverlay .dragger.hold .sm-logo-img {
+  animation: none;
+  filter: none;
+}
+
+#puzzleOverlay .dragger {
+  will-change: transform;
+}
+
+#puzzleOverlay,
+#puzzleOverlay .svg-wrap {
+  touch-action: none;
+  overscroll-behavior: none;
+}
+
+/* Arrow draws itself once from the piece to the corner, then stays drawn */
+#puzzleOverlay .prompt-arrow .arrow-body,
+#puzzleOverlay .prompt-arrow .arrow-head {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+#puzzleOverlay .prompt-arrow .arrow-body {
+  animation: puzzleArrowBody 1.4s ease-in-out 0.4s forwards;
+}
+
+#puzzleOverlay .prompt-arrow .arrow-head {
+  animation: puzzleArrowHead 0.35s ease-out 1.75s forwards;
+}
+
+@keyframes puzzleArrowBody {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes puzzleArrowHead {
+  to { stroke-dashoffset: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #puzzleOverlay .prompt-arrow .arrow-body,
+  #puzzleOverlay .prompt-arrow .arrow-head {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
+
+#puzzleOverlay.lit .prompt-arrow {
+  display: none;
 }
 
 #puzzleOverlay .prompt .k {
