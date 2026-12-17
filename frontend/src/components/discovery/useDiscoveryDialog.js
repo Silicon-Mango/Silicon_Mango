@@ -17,10 +17,11 @@
  * Open / closed lives in the native <dialog> itself (showModal() / close()), as before; the slot
  * form's aria-invalid flags, alert and booking state are React state.
  */
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { apiRequest } from "@/lib/api";
 import { primeChime } from "@/lib/chime";
 import { checkFields, emailOk, phoneOk } from "@/lib/formValidation";
+import { clearCode, focusCode } from "./codeBoxes";
 
 const REQUIRED_MESSAGE =
   "Please enter your name, organization, email and a mobile number (10 to 15 digits).";
@@ -33,6 +34,19 @@ const FIELD_IDS = {
   mobile: "slotMobile",
   date: "slotDay",
   slotId: "slotTime",
+  code: "slotCode",
+};
+
+const RESEND_SECONDS = 30;
+// A code emailed this recently is still good (the server accepts it for 10 minutes)
+const CODE_FRESH_MS = 9 * 60 * 1000;
+
+// What the visitor is told when the booking refuses their code (API: fields.code)
+const CODE_MESSAGES = {
+  required: "Please enter the 6-digit code we emailed you.",
+  invalid: "That code isn't right. Check it and try again.",
+  expired: "That code has expired. Tap “Send a new code”.",
+  locked: "Too many wrong tries. Tap “Send a new code”.",
 };
 
 /** "2026-12-21" → "Mon, 21 Dec 2026" (the date is a calendar day, so no time zone applies). */
@@ -85,6 +99,24 @@ export function useDiscoveryDialog() {
   const [day, setDay] = useState("");
   const [slotId, setSlotId] = useState("");
   const selection = useRef({ day: "", slotId: "" }); // latest day / slot, for async reloads
+  // Email verification: "details" (the form), then "code" (enter the code emailed to the address)
+  const [step, setStep] = useState("details");
+  const [codeEmail, setCodeEmail] = useState("");
+  const [resendIn, setResendIn] = useState(0);
+  const sentCode = useRef(null); // { email, at } of the last code emailed
+
+  // The code boxes are hidden until this step, so focus the first one once it is shown.
+  useEffect(() => {
+    if (step !== "code") return;
+    const form = dialogRef.current?.querySelector("form");
+    if (form) focusCode(form);
+  }, [step]);
+
+  useEffect(() => {
+    if (resendIn <= 0) return undefined;
+    const timer = window.setTimeout(() => setResendIn((n) => n - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [resendIn]);
 
   const select = useCallback((nextDay, nextSlot) => {
     selection.current = { day: nextDay, slotId: nextSlot };
@@ -103,6 +135,7 @@ export function useDiscoveryDialog() {
         next = {
           status: "ready",
           days: res.data.days.filter((d) => d.slots.some((s) => s.available)),
+          emailVerification: !!res.data.emailVerification,
         };
       } else {
         next = { status: res.status === 503 ? "off" : "error", days: [] };
@@ -128,6 +161,7 @@ export function useDiscoveryDialog() {
       setBooking(null);
       setAlert(null);
       setInvalid(null);
+      setStep("details");
       loadAvailability();
       document.documentElement.classList.add("dcd-lock"); // page behind doesn't scroll
       // Already open when React StrictMode runs the arrival effect twice in dev: showModal() would throw.
@@ -173,19 +207,93 @@ export function useDiscoveryDialog() {
     select(e.target.value, firstOpenSlot(availability.days.find((d) => d.date === e.target.value)));
   const onSlotChange = (e) => select(day, e.target.value);
 
+  /** What the form holds now, trimmed. */
+  const readValues = (f) => ({
+    name: f.slotName.value.trim(),
+    organisation: f.slotOrg.value.trim(),
+    email: f.slotEmail.value.trim(),
+    mobile: f.slotMobile.value.trim(),
+  });
+
+  /** Email / WhatsApp hand-off alert, for when booking can't be done online. */
+  const fallbackAlert = (values) => {
+    const chosenDay = availability.days.find((d) => d.date === day);
+    const chosenSlot = chosenDay?.slots.find((s) => s.id === slotId);
+    return {
+      type: "warning",
+      fallback: true,
+      ...handoffLinks({
+        ...values,
+        day: chosenDay ? formatDay(chosenDay.date) : "Next Available Weekday",
+        time: chosenSlot ? `${chosenSlot.label} IST` : "Any slot",
+      }),
+    };
+  };
+
+  /** Emails a code to the address, then shows the code step. Returns after the request is done. */
+  const requestCode = async (f, values) => {
+    sendingRef.current = true;
+    setSending(true);
+    setAlert(null);
+    try {
+      const res = await apiRequest("/v1/discovery-calls/email-code", {
+        method: "POST",
+        body: { email: values.email, ...(f.website.value && { website: f.website.value }) },
+      });
+      if (res.ok) {
+        sentCode.current = { email: values.email.toLowerCase(), at: Date.now() };
+        setCodeEmail(values.email);
+        setStep("code");
+        setResendIn(RESEND_SECONDS);
+        clearCode(f.slotCode.form);
+        return;
+      }
+      if (res.status === 400) {
+        setInvalid({ slotEmail: true });
+        f.slotEmail.focus();
+        setAlert({ type: "warning", message: REQUIRED_MESSAGE });
+        return;
+      }
+      if (res.status === 429) {
+        setAlert({
+          type: "warning",
+          message:
+            "We've already sent several codes to this address. Please check your inbox (and spam folder), or try again in an hour.",
+        });
+        return;
+      }
+      setAlert(fallbackAlert(values));
+    } catch {
+      setAlert(fallbackAlert(values));
+    } finally {
+      sendingRef.current = false;
+      setSending(false);
+    }
+  };
+
+  /** "Send a new code" on the code step. */
+  const onResend = () => {
+    if (sendingRef.current || resendIn > 0) return;
+    const form = dialogRef.current.querySelector("#discoverySlotForm");
+    requestCode(form.elements, readValues(form.elements));
+  };
+
+  /** "Change details" on the code step. */
+  const onBack = () => {
+    setStep("details");
+    setAlert(null);
+    setInvalid(null);
+  };
+
   const onSubmit = async (e) => {
     e.preventDefault();
     if (sendingRef.current) return;
     const f = e.currentTarget.elements;
-    const values = {
-      name: f.slotName.value.trim(),
-      organisation: f.slotOrg.value.trim(),
-      email: f.slotEmail.value.trim(),
-      mobile: f.slotMobile.value.trim(),
-    };
+    const values = readValues(f);
     const chosenDay = availability.days.find((d) => d.date === day);
     const chosenSlot = chosenDay?.slots.find((s) => s.id === slotId);
     const bookable = availability.status === "ready" && availability.days.length > 0;
+    const verifying = bookable && availability.emailVerification;
 
     const check = checkFields([
       { field: f.slotName, ok: values.name.length >= 2 },
@@ -199,6 +307,7 @@ export function useDiscoveryDialog() {
     ]);
     setInvalid(check.invalid);
     if (!check.valid) {
+      setStep("details");
       setAlert({
         type: "warning",
         message:
@@ -209,18 +318,33 @@ export function useDiscoveryDialog() {
       return;
     }
 
-    const fallback = () => ({
-      type: "warning",
-      fallback: true,
-      ...handoffLinks({
-        ...values,
-        day: chosenDay ? formatDay(chosenDay.date) : "Next Available Weekday",
-        time: chosenSlot ? `${chosenSlot.label} IST` : "Any slot",
-      }),
-    });
     if (!bookable) {
-      setAlert(fallback());
+      setAlert(fallbackAlert(values));
       return;
+    }
+
+    // First step of a verified booking: email the code, then wait for it.
+    if (verifying && step === "details") {
+      const sent = sentCode.current;
+      if (sent?.email === values.email.toLowerCase() && Date.now() - sent.at < CODE_FRESH_MS) {
+        // Back from "slot no longer available" or "Change details": the emailed code still works
+        setCodeEmail(values.email);
+        setStep("code");
+        return;
+      }
+      await requestCode(f, values);
+      return;
+    }
+
+    const code = verifying ? f.slotCode.value.trim() : "";
+    if (verifying) {
+      const codeCheck = checkFields([{ field: f.slotCode, ok: /^\d{6}$/.test(code) }]);
+      setInvalid(codeCheck.invalid);
+      if (!codeCheck.valid) {
+        focusCode(f.slotCode.form);
+        setAlert({ type: "warning", message: CODE_MESSAGES.required });
+        return;
+      }
     }
 
     primeChime(); // still inside the submit gesture, so the result popup may play its sound
@@ -230,7 +354,13 @@ export function useDiscoveryDialog() {
     try {
       const res = await apiRequest("/v1/discovery-calls", {
         method: "POST",
-        body: { ...values, date: day, slotId },
+        body: {
+          ...values,
+          date: day,
+          slotId,
+          ...(verifying && { code }),
+          ...(f.website.value && { website: f.website.value }),
+        },
       });
       if (res.ok) {
         setInvalid(null);
@@ -238,36 +368,63 @@ export function useDiscoveryDialog() {
         f.slotOrg.value = "";
         f.slotEmail.value = "";
         f.slotMobile.value = "";
+        clearCode(f.slotCode.form);
+        sentCode.current = null;
+        setStep("details");
         setBooking({ ...res.data, name: values.name, email: values.email });
         closeDialog();
         return;
       }
       if (res.status === 400 && res.data?.fields) {
+        const fields = res.data.fields;
+        if ("code" in fields) {
+          if (fields.code === "expired" || fields.code === "locked") sentCode.current = null;
+          setInvalid({ slotCode: true });
+          focusCode(f.slotCode.form);
+          setAlert({
+            type: "warning",
+            message: CODE_MESSAGES[fields.code] ?? CODE_MESSAGES.invalid,
+          });
+          return;
+        }
         const map = {};
         let first = null;
         for (const [field, id] of Object.entries(FIELD_IDS)) {
-          map[id] = field in res.data.fields;
-          if (field in res.data.fields && !first) first = f[id];
+          map[id] = field in fields;
+          if (field in fields && !first) first = f[id];
         }
         setInvalid(map);
         first?.focus();
+        setStep("details");
         setAlert({ type: "warning", message: REQUIRED_MESSAGE });
         return;
       }
-      if (res.status === 409) {
-        loadAvailability();
+      if (res.status === 409 && res.data?.error === "booking_limit") {
+        setStep("details");
         setAlert({
           type: "warning",
-          message: "That slot was just taken. Please pick another day or slot.",
+          message:
+            "This email address already has two upcoming discovery calls booked. Please use the invites we sent, or contact us to change them.",
+        });
+        return;
+      }
+      if (res.status === 409) {
+        // Taken meanwhile, too soon to book, or the team has something on at that time. The code
+        // stays valid, so after picking another slot the visitor goes straight to the code step.
+        loadAvailability();
+        setStep("details");
+        setAlert({
+          type: "warning",
+          message: "That slot is no longer available. Please pick another day or slot.",
         });
         return;
       }
       if (res.status === 503) {
         setAvailability({ status: "off", days: [] });
       }
-      setAlert(fallback());
+      setAlert(fallbackAlert(values));
     } catch {
-      setAlert(fallback());
+      setAlert(fallbackAlert(values));
     } finally {
       sendingRef.current = false;
       setSending(false);
@@ -283,6 +440,11 @@ export function useDiscoveryDialog() {
     invalid,
     alert,
     sending,
+    step,
+    codeEmail,
+    resendIn,
+    onResend,
+    onBack,
     booking,
     dismissResult,
     availability,

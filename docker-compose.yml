@@ -42,6 +42,16 @@ services:
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       GOOGLE_REFRESH_TOKEN: ${GOOGLE_REFRESH_TOKEN:-}
       GOOGLE_CALENDAR_ID: ${GOOGLE_CALENDAR_ID:-primary}
+      # Discovery calls can't be booked closer than this to their start (hours)
+      BOOKING_MIN_NOTICE_HOURS: ${BOOKING_MIN_NOTICE_HOURS:-24}
+      # Email over SMTP for the discovery call verification code (empty SMTP_HOST: no email, no code)
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-Silicon Mango}
+      BOOKING_EMAIL_VERIFICATION: ${BOOKING_EMAIL_VERIFICATION:-true}
       # Admin panel account and JWT signing secret; make them with `npm run admin:hash-password`
       # and `npm run admin:jwt-secret` in backend/
       ADMIN_USERNAME: ${ADMIN_USERNAME:?set ADMIN_USERNAME in .env}

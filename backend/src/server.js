@@ -3,6 +3,7 @@ import pg from "pg";
 import { buildApp } from "./app.js";
 import { ConfigError, loadConfig } from "./config.js";
 import { createFakeCalendar, createGoogleCalendar } from "./services/googleCalendar.js";
+import { createFakeMailer, createSmtpMailer } from "./services/mailer.js";
 
 let config;
 try {
@@ -22,10 +23,19 @@ let calendar = null;
 if (config.google) calendar = createGoogleCalendar(config.google);
 else if (!config.production) calendar = createFakeCalendar;
 
+// Email: over SMTP when configured; without it, development writes the emails to the log (so the
+// code can be read there) and production sends none (and asks visitors for no code).
+let mailer = null;
+if (config.mail.smtp) mailer = createSmtpMailer(config.mail.smtp);
+else if (!config.production) mailer = createFakeMailer;
+
 const app = await buildApp({
   pool,
   calendar,
+  mailer,
+  emailVerification: config.mail.verification,
   admin: config.admin,
+  minNoticeHours: config.bookingMinNoticeHours,
   logger: { level: config.logLevel },
   trustProxy: config.trustProxy,
 });
@@ -35,6 +45,18 @@ if (!config.google) {
     config.production
       ? "Google Calendar not configured: discovery call booking is off (503)"
       : "Google Calendar not configured: bookings will not send invites",
+  );
+}
+if (!config.mail.smtp && config.production) {
+  app.log.warn("SMTP not configured (SMTP_HOST): visitors' emails are not verified");
+}
+if (config.mail.smtp) {
+  // Check the SMTP login now so a wrong password shows up in the deploy logs, not at the first
+  // visitor. Never blocks or stops the server.
+  mailer.verify().then(
+    () => app.log.info(`SMTP ready (${config.mail.smtp.host}:${config.mail.smtp.port})`),
+    (err) =>
+      app.log.error({ err: err.message }, "SMTP check failed: verification emails will fail"),
   );
 }
 if (!config.admin)

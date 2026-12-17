@@ -4,6 +4,7 @@
  *   organisation, name  at least 2 characters (after trimming)
  *   email               something@domain.tld
  *   mobile              10 to 15 digits (spaces, +, -, brackets allowed around them)
+ *   website             honeypot: hidden from people, so only bots fill it in
  *
  * The JSON Schema only checks shape and caps sizes; validateBooking() applies the rules above so
  * every failing field can be reported at once, keyed by field name.
@@ -35,9 +36,27 @@ export const createBookingSchema = {
       name: { type: "string", maxLength: 120 },
       email: { type: "string", maxLength: 254 },
       mobile: { type: "string", maxLength: 30 },
+      // The 6-digit code emailed to `email` (required when email verification is on)
+      code: { type: "string", maxLength: 12 },
+      // Honeypot: hidden from people, so only bots fill it in.
+      website: { type: "string", maxLength: 200 },
     },
   },
 };
+
+export const emailCodeSchema = {
+  body: {
+    type: "object",
+    additionalProperties: false,
+    required: ["email"],
+    properties: {
+      email: { type: "string", maxLength: 254 },
+      website: { type: "string", maxLength: 200 },
+    },
+  },
+};
+
+export const isEmail = (value) => EMAIL_PATTERN.test(value);
 
 /** Trims the fields and checks them. Returns { value, errors } (errors: { field: code } or null). */
 export function validateBooking(body) {

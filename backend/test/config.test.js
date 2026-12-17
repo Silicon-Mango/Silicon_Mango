@@ -21,6 +21,76 @@ describe("config", () => {
     assert.equal(config.admin.cookieSecure, true);
   });
 
+  it("requires 24 hours' notice for discovery calls unless told otherwise", () => {
+    assert.equal(loadConfig(production).bookingMinNoticeHours, 24);
+    assert.equal(
+      loadConfig({ ...production, BOOKING_MIN_NOTICE_HOURS: "0" }).bookingMinNoticeHours,
+      0,
+    );
+    assert.equal(
+      loadConfig({ ...production, BOOKING_MIN_NOTICE_HOURS: "12.5" }).bookingMinNoticeHours,
+      12.5,
+    );
+    assert.equal(
+      loadConfig({ ...production, BOOKING_MIN_NOTICE_HOURS: "" }).bookingMinNoticeHours,
+      24,
+    );
+    for (const bad of ["-1", "169", "soon"]) {
+      assert.throws(
+        () => loadConfig({ ...production, BOOKING_MIN_NOTICE_HOURS: bad }),
+        ConfigError,
+        `BOOKING_MIN_NOTICE_HOURS=${bad}`,
+      );
+    }
+  });
+
+  it("sends no email, and asks for no code, until SMTP is set up", () => {
+    const config = loadConfig(production);
+    assert.equal(config.mail.smtp, null);
+    assert.equal(config.mail.verification, true);
+    assert.equal(
+      loadConfig({ ...production, BOOKING_EMAIL_VERIFICATION: "false" }).mail.verification,
+      false,
+    );
+  });
+
+  it("reads the SMTP settings", () => {
+    const smtp = {
+      ...production,
+      SMTP_HOST: " smtp.example.org ",
+      SMTP_USER: "mailer",
+      SMTP_PASSWORD: "secret",
+      MAIL_FROM: "no-reply@siliconmango.com",
+    };
+    const on = loadConfig(smtp).mail.smtp;
+    assert.deepEqual(on, {
+      host: "smtp.example.org",
+      port: 587,
+      secure: false,
+      user: "mailer",
+      password: "secret",
+      from: { name: "Silicon Mango", address: "no-reply@siliconmango.com" },
+    });
+    assert.equal(loadConfig({ ...smtp, SMTP_PORT: "465" }).mail.smtp.secure, true);
+    assert.equal(
+      loadConfig({ ...smtp, SMTP_PORT: "465", SMTP_SECURE: "false" }).mail.smtp.secure,
+      false,
+    );
+    assert.equal(loadConfig({ ...smtp, MAIL_FROM_NAME: "Team" }).mail.smtp.from.name, "Team");
+    // a relay that needs no login
+    const open = loadConfig({ ...smtp, SMTP_USER: "", SMTP_PASSWORD: "" }).mail.smtp;
+    assert.equal(open.user, "");
+  });
+
+  it("refuses incomplete SMTP settings", () => {
+    const base = { ...production, SMTP_HOST: "smtp.example.org", MAIL_FROM: "a@example.org" };
+    assert.throws(() => loadConfig({ ...base, MAIL_FROM: "" }), ConfigError);
+    assert.throws(() => loadConfig({ ...base, MAIL_FROM: "not-an-address" }), ConfigError);
+    assert.throws(() => loadConfig({ ...base, SMTP_USER: "u" }), ConfigError);
+    assert.throws(() => loadConfig({ ...base, SMTP_PASSWORD: "p" }), ConfigError);
+    assert.throws(() => loadConfig({ ...base, SMTP_PORT: "99999" }), ConfigError);
+  });
+
   it("uses Google Calendar when all three keys are set", () => {
     const config = loadConfig({
       ...production,

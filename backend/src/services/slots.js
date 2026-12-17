@@ -58,9 +58,10 @@ export function slotTimes(date, slot) {
 /**
  * Can this slot be booked right now (ignoring existing bookings)?
  * Returns { ok: true, slot, ...slotTimes } or { ok: false, reason }, reason one of
- * "unknown_slot", "invalid_date", "weekend", "past", "too_far".
+ * "unknown_slot", "invalid_date", "weekend", "past", "too_soon", "too_far".
+ * minNoticeMs: a slot starting sooner than this from now is "too_soon" (default: no notice needed).
  */
-export function checkBookable(date, slotId, now) {
+export function checkBookable(date, slotId, now, minNoticeMs = 0) {
   const slot = getSlot(slotId);
   if (!slot) return { ok: false, reason: "unknown_slot" };
   if (!isValidDate(date)) return { ok: false, reason: "invalid_date" };
@@ -69,6 +70,7 @@ export function checkBookable(date, slotId, now) {
     return { ok: false, reason: "too_far" };
   const times = slotTimes(date, slot);
   if (times.start <= now) return { ok: false, reason: "past" };
+  if (times.start - now < minNoticeMs) return { ok: false, reason: "too_soon" };
   return { ok: true, slot, ...times };
 }
 

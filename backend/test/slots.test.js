@@ -61,6 +61,19 @@ describe("slots", () => {
     assert.equal(checkBookable(addDays("2027-01-04", 65), "slot-1", MONDAY_10AM).reason, "too_far");
   });
 
+  it("requires the minimum notice before a slot starts", () => {
+    const hours = (n) => n * 60 * 60 * 1000;
+    const tuesdayNoon = new Date("2027-01-05T12:00:00+05:30");
+    // Wednesday 12:00 is exactly 24 h away: allowed. 12:45 the same day is further: allowed.
+    assert.equal(checkBookable("2027-01-06", "slot-1", tuesdayNoon, hours(24)).ok, true);
+    // One minute short of 24 h: too soon. A slot already started is still just "past".
+    const tuesdayNoon1 = new Date("2027-01-05T12:01:00+05:30");
+    assert.equal(checkBookable("2027-01-06", "slot-1", tuesdayNoon1, hours(24)).reason, "too_soon");
+    assert.equal(checkBookable("2027-01-05", "slot-1", tuesdayNoon1, hours(24)).reason, "past");
+    // No notice configured: only "in the past" matters.
+    assert.equal(checkBookable("2027-01-05", "slot-3", tuesdayNoon1).ok, true);
+  });
+
   it("lists bookable weekdays, clamped to today and the horizon", () => {
     assert.deepEqual(bookableDays("2027-01-01", "2027-01-11", MONDAY_10AM), [
       "2027-01-04",

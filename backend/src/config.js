@@ -90,9 +90,56 @@ export function loadConfig(env = process.env) {
     throw new ConfigError(`${adminKeys.join(", ")} are required in production`);
   }
 
+  // How far ahead of its start a discovery call must be booked (hours).
+  const bookingMinNoticeHours = env.BOOKING_MIN_NOTICE_HOURS?.trim()
+    ? Number(env.BOOKING_MIN_NOTICE_HOURS)
+    : 24;
+  if (
+    !Number.isFinite(bookingMinNoticeHours) ||
+    bookingMinNoticeHours < 0 ||
+    bookingMinNoticeHours > 168
+  ) {
+    throw new ConfigError(
+      `BOOKING_MIN_NOTICE_HOURS must be a number of hours from 0 to 168, got "${env.BOOKING_MIN_NOTICE_HOURS}"`,
+    );
+  }
+
+  // Email over SMTP (the code that proves a visitor owns their address). SMTP_HOST turns it on;
+  // without it, production sends no email and books without the code, and development logs the
+  // emails instead (see server.js). "Verification" can be switched off with
+  // BOOKING_EMAIL_VERIFICATION=false even when SMTP is set up.
+  let smtp = null;
+  if (env.SMTP_HOST?.trim()) {
+    const port = Number(env.SMTP_PORT || 587);
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+      throw new ConfigError(`SMTP_PORT must be a port number, got "${env.SMTP_PORT}"`);
+    }
+    const user = env.SMTP_USER?.trim() || "";
+    const password = env.SMTP_PASSWORD ?? "";
+    if (Boolean(user) !== Boolean(password)) {
+      throw new ConfigError("Set both SMTP_USER and SMTP_PASSWORD, or neither");
+    }
+    const address = env.MAIL_FROM?.trim() || "";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) {
+      throw new ConfigError("MAIL_FROM (the sender's email address) is required with SMTP_HOST");
+    }
+    smtp = {
+      host: env.SMTP_HOST.trim(),
+      port,
+      // Port 465 speaks TLS from the start; 587 and others upgrade with STARTTLS
+      secure: env.SMTP_SECURE ? env.SMTP_SECURE === "true" : port === 465,
+      user,
+      password,
+      from: { name: env.MAIL_FROM_NAME?.trim() || "Silicon Mango", address },
+    };
+  }
+  const mail = { smtp, verification: env.BOOKING_EMAIL_VERIFICATION !== "false" };
+
   return {
     production,
     admin,
+    mail,
+    bookingMinNoticeHours,
     port,
     host: env.HOST || "0.0.0.0",
     logLevel: env.LOG_LEVEL || "info",

@@ -308,6 +308,9 @@ Docker Compose reads settings from a `.env` file in the repo root (git-ignored; 
 |---|---|---|
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | — (required) | Database account and name. The backend gets the user and password as `PGUSER` / `PGPASSWORD`, so any characters work in the password |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` / `GOOGLE_REFRESH_TOKEN` | — (optional) | Calendar access for discovery calls ([Connecting the calendar](#connecting-the-calendar-mayursiliconmangocom)). Empty: booking is switched off |
+| `BOOKING_MIN_NOTICE_HOURS` | `24` | Discovery calls can't be booked closer than this to their start (hours, 0 to 168) |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASSWORD` / `MAIL_FROM` / `MAIL_FROM_NAME` | — / `587` / — / — / — / `Silicon Mango` | SMTP server for the discovery call verification code ([Sending email](#sending-email-smtp)). Empty `SMTP_HOST`: no email, no code |
+| `BOOKING_EMAIL_VERIFICATION` | `true` | `false` books without the emailed code even when SMTP is set up |
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD_HASH` / `ADMIN_JWT_SECRET` | — (required) | The admin panel account and token signing secret ([Admin panel](#admin-panel)) |
 | `ADMIN_COOKIE_SECURE` | `true` | Admin cookie over HTTPS only; see [Admin panel](#admin-panel) |
 | `FRONTEND_PORT` | `8080` | Host port the site is published on |
@@ -489,8 +492,32 @@ real, following the Google Apps Script design in the mock's "Webhook Spec" drawe
 | `slot-3` | 02:00 PM – 02:45 PM |
 | `slot-4` | 03:45 PM – 04:30 PM |
 
-A slot is unavailable if it is already booked or (for today) has already started. Weekends and
-past dates are never bookable. The slot table lives in one server module (`services/slots.js`); the
+A slot is unavailable if it is already booked, starts sooner than the minimum notice
+(`BOOKING_MIN_NOTICE_HOURS`, default 24 hours), or clashes with something already on the calendar
+(see below). Weekends and past dates are never bookable.
+
+**Mayur's own calendar.** Availability and booking read the calendar's events (times only, never
+titles or guests; same permission the booking already has) and treat any event that shows as *busy*
+as taking that time: a call can start the moment another ends, but not overlap it. Events marked
+"Free", cancelled ones and ones Mayur declined don't block. **To block a day** (leave, holiday),
+add an all-day event on the calendar set to *Busy*, or an *Out of office* event. The list reuses
+one answer for 30 seconds; the booking itself asks again. If Google can't be asked, booking carries
+on from our own records.
+
+**Email verification** (needs SMTP, see [Sending email](#sending-email-smtp)). When on, "Confirm"
+first emails a 6-digit code to the address typed (`POST /api/v1/discovery-calls/email-code`, 204),
+and the booking only goes through with that code (`code` in the booking body; 400 `fields.code`:
+`required`, `invalid`, `expired`, `locked`). A code works for 10 minutes and 5 tries, is stored only
+as a hash, is deleted once the booking succeeds, and an address can be sent at most 3 codes an hour
+(429 `too_many_codes`; 10 requests an hour per IP). The slot is not held while the code is typed, so
+it is checked again when the code is sent in; a code isn't used up when the slot turns out to be
+taken. Availability says whether a code is needed (`emailVerification`). No email is sent to the
+team about bookings: they are on the calendar and in the admin panel.
+
+**Spam protection.** The form has a hidden field only bots fill in: such a booking gets a normal
+looking 201 and nothing is saved or sent. One email address (case-insensitive) can hold at most two
+upcoming bookings (409 `booking_limit`); a booking is over once its slot has ended, and failed
+ones don't count. On top of the 5-bookings-per-15-minutes limit per IP. The slot table lives in one server module (`services/slots.js`); the
 frontend reads it from the availability endpoint and never hard-codes it.
 
 **`GET /api/v1/discovery-calls/availability?from=YYYY-MM-DD&to=YYYY-MM-DD`** (both optional: from
@@ -515,7 +542,8 @@ A `pending` row left behind by a crash stops blocking its slot after 5 minutes.
 
 Errors are `{ error: <code> }` so the frontend chooses the wording: **400** `invalid_request` (with
 `fields: { <field>: "too_short" | "invalid" }`), **409** `slot_unavailable` (with `reason`:
-`booked`, `past`, `weekend` or `too_far`), **429** too many requests, **502**
+`booked`, `busy`, `past`, `too_soon`, `weekend` or `too_far`), **409** `booking_limit`, **429**
+too many requests, **502**
 `calendar_unavailable`, **503** `discovery_calls_unavailable` (Google Calendar not configured).
 
 The confirmation screen's "Add to Google Calendar" link and `.ics` download can stay client-side,
@@ -594,6 +622,26 @@ Then the developer, from `backend/`:
 7. Copy the printed `GOOGLE_REFRESH_TOKEN` into `.env` and restart `npm run dev`. The "Google
    Calendar not configured" warning is gone and bookings now create real invites with Meet links.
 
+#### Sending email (SMTP)
+
+The verification code is emailed over any SMTP server (a Google Workspace account with an app
+password, an SMTP relay, or an email service such as Brevo, SendGrid or Amazon SES). Ask whoever
+runs the mailbox or service for: host, port, username, password and the sender address, then set
+`SMTP_HOST`, `SMTP_PORT` (587 STARTTLS, 465 TLS), `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` (the
+sender's address, which the server must allow) and optionally `MAIL_FROM_NAME`, and restart.
+Availability then reports `emailVerification: true` and the dialog asks for the code.
+
+- With `SMTP_HOST` empty, production sends no email and books without a code (the site works as
+  before); the API log warns about it.
+- Development without `SMTP_HOST` writes each email to the API log, so the code can be read there.
+- `BOOKING_EMAIL_VERIFICATION=false` switches the code step off while keeping SMTP configured.
+- Check that the sender domain has SPF / DKIM set up, or codes may land in spam.
+- On startup the API tests the SMTP login and logs `SMTP ready (host:port)` or
+  `SMTP check failed`. Read the log after each deploy; a failure never stops the server, but codes
+  then fail to send and visitors see the Email / WhatsApp fallback.
+- Some hosts block outgoing SMTP ports (25, often 465 and 587 on new cloud accounts). If the check
+  fails with a timeout, ask the host to open the port or use the provider's alternative port.
+
 The refresh token stays valid until the owner removes the app at
 [myaccount.google.com/permissions](https://myaccount.google.com/permissions), a Workspace admin
 revokes it, or it goes unused for 6 months. If bookings start failing with
@@ -618,6 +666,9 @@ Backend environment variables:
 | `DATABASE_URL` | — (required) | PostgreSQL connection string |
 | `PORT` | `8000` | Listen port |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` / `GOOGLE_REFRESH_TOKEN` | — (optional) | Calendar API access. Without them, production switches booking off (503) and development books without invites |
+| `BOOKING_MIN_NOTICE_HOURS` | `24` | Discovery calls can't be booked closer than this to their start (0 to 168) |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASSWORD` / `MAIL_FROM` / `MAIL_FROM_NAME` | — / `587` / — / — / — / `Silicon Mango` | SMTP server for the discovery call verification code ([Sending email](#sending-email-smtp)). Empty `SMTP_HOST`: no email, no code |
+| `BOOKING_EMAIL_VERIFICATION` | `true` | `false` books without the emailed code even when SMTP is set up |
 | `GOOGLE_CALENDAR_ID` | `primary` | Calendar that receives bookings |
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD_HASH` / `ADMIN_JWT_SECRET` | — (required in production) | Admin panel account (`npm run admin:hash-password`) and JWT signing secret (`npm run admin:jwt-secret`, at least 32 characters) |
 | `ADMIN_COOKIE_SECURE` | `true` in production, else `false` | Admin cookie over HTTPS only |

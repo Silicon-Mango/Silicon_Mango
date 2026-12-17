@@ -4,6 +4,11 @@
  *   calendar  { createDiscoveryCallEvent(booking) }, or (log) => that object, for a calendar that
  *             logs through the app's logger, or null: discovery call booking switched off (503)
  *   now       () => Date
+ *   mailer    { send({ to, subject, text, html? }) }, or (log) => that, or null: no email (no verification)
+ *   emailVerification  visitors must prove they own their email with a code (needs a mailer)
+ *   minNoticeHours  discovery calls can't be booked closer to their start than this (default 0)
+ *   busyCacheMs     how long the calendar's busy times are reused for availability lists (default
+ *                   30 s; tests set 0)
  *   rateLimit false turns rate limiting off (tests send every request from one address)
  *   admin     { username, passwordHash, passwordVersion, jwtKey, cookieSecure, passwordCost? } from
  *             config, or null (admin panel off). username / passwordHash are the super admin;
@@ -13,6 +18,7 @@ import Fastify from "fastify";
 import rateLimit from "@fastify/rate-limit";
 import { createAdminUserRepo } from "./db/adminUsers.js";
 import { createDiscoveryCallRepo } from "./db/discoveryCalls.js";
+import { createEmailCodeRepo } from "./db/emailCodes.js";
 import { createEnquiryRepo } from "./db/enquiries.js";
 import adminRoutes from "./routes/v1/admin.js";
 import discoveryCallRoutes from "./routes/v1/discoveryCalls.js";
@@ -24,6 +30,10 @@ export async function buildApp({
   calendar,
   admin = null,
   now = () => new Date(),
+  mailer = null,
+  emailVerification = false,
+  minNoticeHours = 0,
+  busyCacheMs,
   logger = true,
   trustProxy = false,
   rateLimit: rateLimitEnabled = true,
@@ -58,10 +68,19 @@ export async function buildApp({
   const repo = createDiscoveryCallRepo(pool);
   const enquiries = createEnquiryRepo(pool);
   if (typeof calendar === "function") calendar = calendar(app.log);
+  if (typeof mailer === "function") mailer = mailer(app.log);
   await app.register(
     async (v1) => {
       await v1.register(healthRoutes, { pool });
-      await v1.register(discoveryCallRoutes, { repo, calendar, now });
+      await v1.register(discoveryCallRoutes, {
+        repo,
+        calendar,
+        now,
+        mailer,
+        emailCodes: mailer && emailVerification ? createEmailCodeRepo(pool) : null,
+        minNoticeMs: minNoticeHours * 60 * 60 * 1000,
+        busyCacheMs,
+      });
       await v1.register(enquiryRoutes, { enquiries });
       await v1.register(adminRoutes, {
         admin,

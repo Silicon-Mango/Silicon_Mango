@@ -37,18 +37,30 @@ describe("discovery calls API", { skip: !DATABASE_URL && "TEST_DATABASE_URL not 
   let app;
   let calendarCalls;
   let calendarFails;
+  let calendarBusy; // busy intervals the fake calendar reports, or an Error to throw
 
   before(async () => {
     pool = new pg.Pool({ connectionString: DATABASE_URL });
     await migrate(pool);
     const calendar = {
+      async busyIntervals() {
+        if (calendarBusy instanceof Error) throw calendarBusy;
+        return calendarBusy;
+      },
       async createDiscoveryCallEvent(b) {
         calendarCalls.push(b);
         if (calendarFails) throw new Error("Google is down");
         return { eventId: `evt-${b.id}`, meetLink: "https://meet.google.com/abc-defg-hij" };
       },
     };
-    app = await buildApp({ pool, calendar, now: () => NOW, logger: false, rateLimit: false });
+    app = await buildApp({
+      pool,
+      calendar,
+      now: () => NOW,
+      busyCacheMs: 0,
+      logger: false,
+      rateLimit: false,
+    });
   });
 
   after(async () => {
@@ -59,6 +71,7 @@ describe("discovery calls API", { skip: !DATABASE_URL && "TEST_DATABASE_URL not 
   beforeEach(async () => {
     calendarCalls = [];
     calendarFails = false;
+    calendarBusy = [];
     await pool.query("TRUNCATE discovery_calls");
   });
 
@@ -203,5 +216,295 @@ describe("discovery calls API", { skip: !DATABASE_URL && "TEST_DATABASE_URL not 
       rows.map((r) => r.status),
       ["failed", "confirmed"],
     );
+  });
+
+  describe("the calendar owner's own events", () => {
+    const busy = (from, to) => ({ start: Date.parse(from), end: Date.parse(to) });
+
+    it("takes slots that clash with a busy interval out of the list and refuses to book them", async () => {
+      // 12:30 - 13:00 overlaps slot-1 (12:00-12:45) and slot-2 (12:45-13:30), not slot-3
+      calendarBusy = [busy("2027-01-05T12:30:00+05:30", "2027-01-05T13:00:00+05:30")];
+      const body = (await availability("?from=2027-01-05&to=2027-01-05")).json();
+      assert.equal(slotOn(body, "2027-01-05", "slot-1").available, false);
+      assert.equal(slotOn(body, "2027-01-05", "slot-2").available, false);
+      assert.equal(slotOn(body, "2027-01-05", "slot-3").available, true);
+
+      const res = await post(booking({ slotId: "slot-2" }));
+      assert.equal(res.statusCode, 409);
+      assert.deepEqual(res.json(), { error: "slot_unavailable", reason: "busy" });
+      assert.equal(calendarCalls.length, 0);
+      assert.equal((await pool.query("SELECT 1 FROM discovery_calls")).rowCount, 0);
+    });
+
+    it("lets a call start right when another event ends", async () => {
+      calendarBusy = [busy("2027-01-05T12:00:00+05:30", "2027-01-05T12:45:00+05:30")];
+      assert.equal((await post(booking({ slotId: "slot-2" }))).statusCode, 201);
+    });
+
+    it("keeps working from its own records when Google can't be asked", async () => {
+      calendarBusy = new Error("Google is down");
+      const body = (await availability("?from=2027-01-05&to=2027-01-05")).json();
+      assert.equal(slotOn(body, "2027-01-05", "slot-2").available, true);
+      assert.equal((await post(booking())).statusCode, 201);
+    });
+  });
+
+  describe("minimum notice", () => {
+    let strict;
+    before(async () => {
+      // Tuesday 5 January 2027, 13:00 IST, 24 hours' notice
+      strict = await buildApp({
+        pool,
+        calendar: { busyIntervals: async () => [], createDiscoveryCallEvent: async () => ({}) },
+        now: () => new Date("2027-01-05T13:00:00+05:30"),
+        minNoticeHours: 24,
+        logger: false,
+        rateLimit: false,
+      });
+    });
+    after(async () => strict?.close());
+
+    it("hides slots that start sooner and refuses to book them", async () => {
+      const res = await strict.inject({
+        method: "GET",
+        url: "/api/v1/discovery-calls/availability?from=2027-01-05&to=2027-01-06",
+      });
+      const body = res.json();
+      // Wednesday 12:00 and 12:45 are under 24 h away; 14:00 is 25 h away
+      assert.equal(slotOn(body, "2027-01-05", "slot-4").available, false);
+      assert.equal(slotOn(body, "2027-01-06", "slot-1").available, false);
+      assert.equal(slotOn(body, "2027-01-06", "slot-2").available, false);
+      assert.equal(slotOn(body, "2027-01-06", "slot-3").available, true);
+
+      const refused = await strict.inject({
+        method: "POST",
+        url: "/api/v1/discovery-calls",
+        body: booking({ date: "2027-01-06", slotId: "slot-1" }),
+      });
+      assert.equal(refused.statusCode, 409);
+      assert.deepEqual(refused.json(), { error: "slot_unavailable", reason: "too_soon" });
+    });
+  });
+
+  describe("spam protection", () => {
+    it("quietly drops a booking whose hidden field is filled in", async () => {
+      const res = await post(booking({ website: "http://spam.example" }));
+      assert.equal(res.statusCode, 201);
+      assert.equal(res.json().meetLink, null);
+      assert.equal(calendarCalls.length, 0);
+      assert.equal((await pool.query("SELECT 1 FROM discovery_calls")).rowCount, 0);
+    });
+
+    it("lets one email hold two upcoming bookings, not three", async () => {
+      assert.equal((await post(booking({ slotId: "slot-1" }))).statusCode, 201);
+      assert.equal((await post(booking({ slotId: "slot-2" }))).statusCode, 201);
+      const third = await post(booking({ slotId: "slot-3", email: "ROHAN@example.org" }));
+      assert.equal(third.statusCode, 409);
+      assert.deepEqual(third.json(), { error: "booking_limit" });
+      assert.equal(calendarCalls.length, 2);
+      // Someone else is unaffected
+      assert.equal(
+        (await post(booking({ slotId: "slot-3", email: "other@example.org" }))).statusCode,
+        201,
+      );
+    });
+
+    it("doesn't count bookings that are over, or that failed", async () => {
+      await pool.query(
+        `INSERT INTO discovery_calls
+           (organisation, name, email, mobile, slot_id, slot_start, slot_end, status)
+         VALUES ('Org', 'Rohan', 'rohan@example.org', '9876543210', 'slot-1',
+                 '2026-12-01T12:00:00+05:30', '2026-12-01T12:45:00+05:30', 'confirmed'),
+                ('Org', 'Rohan', 'rohan@example.org', '9876543210', 'slot-1',
+                 '2026-12-02T12:00:00+05:30', '2026-12-02T12:45:00+05:30', 'confirmed'),
+                ('Org', 'Rohan', 'rohan@example.org', '9876543210', 'slot-3',
+                 '2027-01-08T14:00:00+05:30', '2027-01-08T14:45:00+05:30', 'failed')`,
+      );
+      assert.equal((await post(booking())).statusCode, 201);
+    });
+
+    it("can't be got round by sending several bookings at once", async () => {
+      const results = await Promise.all(
+        ["slot-1", "slot-2", "slot-3", "slot-4"].map((slotId) => post(booking({ slotId }))),
+      );
+      const codes = results.map((r) => r.statusCode).sort();
+      assert.deepEqual(codes, [201, 201, 409, 409]);
+    });
+  });
+
+  describe("email verification", () => {
+    let mailApp;
+    let sent;
+    let mailFails;
+    let clock;
+
+    const build = (options = {}) =>
+      buildApp({
+        pool,
+        calendar: {
+          busyIntervals: async () => calendarBusy,
+          async createDiscoveryCallEvent(b) {
+            calendarCalls.push(b);
+            return { eventId: `evt-${b.id}`, meetLink: "https://meet.google.com/abc-defg-hij" };
+          },
+        },
+        mailer: {
+          async send(message) {
+            if (mailFails === message.to || mailFails === true)
+              throw new Error("SMTP server is down");
+            sent.push(message);
+          },
+        },
+        emailVerification: true,
+        now: () => clock,
+        busyCacheMs: 0,
+        logger: false,
+        rateLimit: false,
+        ...options,
+      });
+
+    before(async () => {
+      mailApp = await build();
+    });
+    after(async () => mailApp?.close());
+    beforeEach(() => {
+      sent = [];
+      mailFails = false;
+      clock = NOW;
+    });
+
+    const mailPost = (url, body, target = mailApp) =>
+      target.inject({ method: "POST", url: `/api/v1/discovery-calls${url}`, body });
+    const sendCode = (email = "rohan@example.org") => mailPost("/email-code", { email });
+    /** The last 6-digit code emailed to an address. */
+    const codeFor = (email = "rohan@example.org") => {
+      const mail = sent.filter((m) => m.to === email).at(-1);
+      return mail?.subject.match(/\d{6}/)?.[0];
+    };
+
+    it("says that a code is needed", async () => {
+      const res = await mailApp.inject({
+        method: "GET",
+        url: "/api/v1/discovery-calls/availability?from=2027-01-05&to=2027-01-05",
+      });
+      assert.equal(res.json().emailVerification, true);
+      const plain = (await availability("?from=2027-01-05&to=2027-01-05")).json();
+      assert.equal(plain.emailVerification, false);
+    });
+
+    it("emails a 6-digit code to the address, and books only with it", async () => {
+      assert.equal((await sendCode()).statusCode, 204);
+      assert.equal(sent.length, 1);
+      assert.equal(sent[0].to, "rohan@example.org");
+      assert.match(sent[0].subject, /^Your Silicon Mango verification code: \d{6}$/);
+
+      const code = codeFor();
+      const res = await mailPost("", booking({ code }));
+      assert.equal(res.statusCode, 201);
+      assert.equal(calendarCalls.length, 1);
+    });
+
+    it("refuses a booking with no code, a malformed one, or the wrong one", async () => {
+      await sendCode();
+      const code = codeFor();
+      const wrong = code === "000000" ? "111111" : "000000";
+      const fields = async (extra) => (await mailPost("", booking(extra))).json().fields;
+      assert.deepEqual(await fields({}), { code: "required" });
+      assert.deepEqual(await fields({ code: "12ab" }), { code: "invalid" });
+      assert.deepEqual(await fields({ code: wrong }), { code: "invalid" });
+      assert.equal(calendarCalls.length, 0);
+      // the right code still works after a wrong guess
+      assert.equal((await mailPost("", booking({ code }))).statusCode, 201);
+    });
+
+    it("locks a code after 5 tries, even for the right code", async () => {
+      await sendCode();
+      const code = codeFor();
+      const wrong = code === "000000" ? "111111" : "000000";
+      for (let i = 0; i < 5; i++) await mailPost("", booking({ code: wrong }));
+      const res = await mailPost("", booking({ code }));
+      assert.equal(res.statusCode, 400);
+      assert.deepEqual(res.json().fields, { code: "locked" });
+      // a fresh code starts over
+      await sendCode();
+      assert.equal((await mailPost("", booking({ code: codeFor() }))).statusCode, 201);
+    });
+
+    it("expires a code after 10 minutes", async () => {
+      await sendCode();
+      const code = codeFor();
+      clock = new Date(NOW.getTime() + 11 * 60 * 1000);
+      const res = await mailPost("", booking({ code }));
+      assert.equal(res.statusCode, 400);
+      assert.deepEqual(res.json().fields, { code: "expired" });
+    });
+
+    it("uses a code once, and doesn't use it up when the slot turns out to be taken", async () => {
+      await sendCode();
+      const code = codeFor();
+      calendarBusy = [
+        {
+          start: Date.parse("2027-01-05T12:45:00+05:30"),
+          end: Date.parse("2027-01-05T13:30:00+05:30"),
+        },
+      ];
+      assert.equal((await mailPost("", booking({ code }))).statusCode, 409);
+      calendarBusy = [];
+      assert.equal((await mailPost("", booking({ code, slotId: "slot-3" }))).statusCode, 201);
+      // used now
+      const again = await mailPost("", booking({ code, slotId: "slot-4" }));
+      assert.equal(again.statusCode, 400);
+      assert.deepEqual(again.json().fields, { code: "expired" });
+    });
+
+    it("treats the email case-insensitively and won't take a code meant for another address", async () => {
+      await sendCode("Rohan@Example.org");
+      const code = codeFor("Rohan@Example.org");
+      const other = await mailPost("", booking({ code, email: "someone@else.org" }));
+      assert.deepEqual(other.json().fields, { code: "expired" });
+      assert.equal(
+        (await mailPost("", booking({ code, email: "ROHAN@example.ORG" }))).statusCode,
+        201,
+      );
+    });
+
+    it("sends at most 3 codes an address an hour", async () => {
+      for (let i = 0; i < 3; i++) assert.equal((await sendCode()).statusCode, 204);
+      const res = await sendCode("ROHAN@example.org");
+      assert.equal(res.statusCode, 429);
+      assert.deepEqual(res.json(), { error: "too_many_codes" });
+      assert.equal(sent.length, 3);
+      assert.equal((await sendCode("other@example.org")).statusCode, 204);
+      clock = new Date(NOW.getTime() + 61 * 60 * 1000);
+      assert.equal((await sendCode()).statusCode, 204);
+    });
+
+    it("rejects a bad address, drops honeypot requests and reports a mail failure", async () => {
+      const bad = await mailPost("/email-code", { email: "not-an-email" });
+      assert.equal(bad.statusCode, 400);
+      assert.deepEqual(bad.json().fields, { email: "invalid" });
+      const bot = await mailPost("/email-code", { email: "rohan@example.org", website: "spam" });
+      assert.equal(bot.statusCode, 204);
+      assert.equal(sent.length, 0);
+      mailFails = true;
+      const down = await sendCode();
+      assert.equal(down.statusCode, 502);
+      assert.deepEqual(down.json(), { error: "email_unavailable" });
+    });
+
+    it("books without a code when verification is switched off", async () => {
+      const open = await build({ emailVerification: false });
+      try {
+        const res = await mailPost("", booking(), open);
+        assert.equal(res.statusCode, 201);
+        assert.equal(sent.length, 0);
+        assert.equal(
+          (await mailPost("/email-code", { email: "rohan@example.org" }, open)).statusCode,
+          404,
+        );
+      } finally {
+        await open.close();
+      }
+    });
   });
 });

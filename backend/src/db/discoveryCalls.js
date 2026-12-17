@@ -17,6 +17,13 @@ export class SlotTakenError extends Error {
   }
 }
 
+export class BookingLimitError extends Error {
+  constructor() {
+    super("Too many upcoming bookings for this email");
+    this.name = "BookingLimitError";
+  }
+}
+
 export function createDiscoveryCallRepo(pool) {
   return {
     /** Start times (ms since epoch) of live bookings with slot_start in [from, to). */
@@ -31,8 +38,13 @@ export function createDiscoveryCallRepo(pool) {
       return new Set(rows.map((row) => row.slot_start.getTime()));
     },
 
-    /** Inserts a pending booking. Throws SlotTakenError if the slot already has a live booking. */
-    async createPending(booking) {
+    /**
+     * Inserts a pending booking. Throws SlotTakenError if the slot already has a live booking, and
+     * BookingLimitError if the email already has `maxActive` upcoming ones (as of `now`). The limit
+     * check and the insert share one transaction, serialised per email, so two requests sent at
+     * once can't both slip under it.
+     */
+    async createPending(booking, { now = new Date(), maxActive = Infinity } = {}) {
       const client = await pool.connect();
       try {
         await client.query("BEGIN");
@@ -43,6 +55,17 @@ export function createDiscoveryCallRepo(pool) {
               AND created_at <= now() - $2::interval`,
           [booking.start, PENDING_TTL],
         );
+        await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [
+          booking.email.toLowerCase(),
+        ]);
+        const { rows: active } = await client.query(
+          `SELECT count(*)::int AS n FROM discovery_calls
+            WHERE lower(email) = lower($1) AND slot_end > $2
+              AND (status = 'confirmed'
+                   OR (status = 'pending' AND created_at > now() - $3::interval))`,
+          [booking.email, now, PENDING_TTL],
+        );
+        if (active[0].n >= maxActive) throw new BookingLimitError();
         const { rows } = await client.query(
           `INSERT INTO discovery_calls
              (organisation, name, email, mobile, slot_id, slot_start, slot_end)
