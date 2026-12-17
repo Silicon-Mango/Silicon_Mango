@@ -315,7 +315,7 @@
 }
 .svc-tablet-foot {
   margin-top: auto;
-  padding-top: 16px;
+  padding-top: 12px;
   border-top: 1px solid var(--line-dark);
   font-size: 15px;
   font-weight: 500;
@@ -581,8 +581,8 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 32px;
-  padding: 36px 32px 28px;
+  gap: 20px;
+  padding: 28px 28px 18px;
   overflow: hidden;
   isolation: isolate;
   background: var(--tile);
@@ -613,7 +613,7 @@
   gap: 48px;
 }
 .svc-card--media .svc-card-top {
-  gap: 24px;
+  gap: 12px;
 }
 .svc-card-num {
   display: flex;
@@ -660,15 +660,16 @@
 }
 .svc-card-media img {
   position: absolute;
-  inset: 0;
+  inset: 6%;
+  z-index: 1;
   display: block;
-  width: 100%;
-  height: 100%;
+  width: 88%;
+  height: 88%;
   object-fit: contain;
-  transition: transform 0.6s var(--ease-out);
 }
-.svc-card:hover .svc-card-media img {
-  transform: translateY(-4px);
+/* Art enters with its card (see useServicesMotion) */
+.svc-motion .svc-card-media img {
+  opacity: 0;
 }
 
 .svc-card-title {
@@ -681,10 +682,10 @@
   text-wrap: balance;
 }
 .svc-card-top + .svc-card-title {
-  margin-top: 24px;
+  margin-top: 8px;
 }
 .svc-card-prop {
-  margin-top: 12px;
+  margin-top: 8px;
   font-size: 15px;
   font-weight: 600;
   line-height: 1.4;
@@ -693,10 +694,10 @@
   text-wrap: balance;
 }
 .svc-card-desc {
-  margin-top: 12px;
-  max-width: 36ch;
-  font-size: 14.5px;
-  line-height: 1.65;
+  margin-top: 8px;
+  max-width: 38ch;
+  font-size: 13.5px;
+  line-height: 1.6;
   color: var(--muted);
 }
 
@@ -705,9 +706,10 @@
 .svc-card-actions {
   display: flex;
   align-items: center;
-  gap: 24px;
+  justify-content: space-between;
+  gap: 16px;
   margin-top: auto;
-  padding-top: 16px;
+  padding-top: 14px;
   border-top: 1px solid rgba(10, 23, 19, 0.1);
 }
 .svc-card-enquire,
@@ -726,13 +728,39 @@
   cursor: pointer;
 }
 .svc-card-enquire {
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 5px;
-  transition: text-decoration-color 0.25s var(--ease-out);
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background-color 0.25s var(--ease-out),
+    border-color 0.25s var(--ease-out),
+    color 0.25s var(--ease-out);
 }
 .svc-card-enquire:hover {
-  text-decoration-color: var(--amber);
+  background: var(--amber);
+  border-color: var(--amber);
+  color: var(--ink);
+}
+.svc-card-explore {
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid rgba(16, 32, 27, 0.28);
+  background: transparent;
+  color: var(--ink);
+  font-weight: 600;
+  transition:
+    background-color 0.25s var(--ease-out),
+    border-color 0.25s var(--ease-out);
+}
+.svc-card-explore:hover {
+  background: rgba(16, 32, 27, 0.06);
+  border-color: var(--ink);
 }
 .svc-card-explore .i {
   font-size: 16px;

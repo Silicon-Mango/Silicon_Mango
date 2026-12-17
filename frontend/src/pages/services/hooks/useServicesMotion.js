@@ -202,6 +202,17 @@ export function useServicesMotion({ enabled, onReady }) {
               { duration: 0.75, ease: easeOut, delay: stagger(0.08) },
             ),
           ).then(clearTransform(children));
+          // Card illustrations rise and settle just after their cards
+          const arts = Array.from(group.querySelectorAll(".svc-card-media img"));
+          if (arts.length) {
+            run(
+              animate(
+                arts,
+                { opacity: [0, 1], y: [36, 0], scale: [0.93, 1] },
+                { duration: 0.95, ease: easeOut, delay: stagger(0.09, { startDelay: 0.3 }) },
+              ),
+            ).then(clearTransform(arts));
+          }
         },
         { margin: "0px 0px -10% 0px" },
       ),

@@ -120,7 +120,7 @@ export default function OurServices({ tubeArtRef, onEnquire }) {
               <div className="svc-card-top">
                 <figure className="svc-card-media" aria-hidden="true">
                   <img
-                    src="/images/services/svc-website.webp?v=3"
+                    src="/images/services/svc-website.webp?v=9"
                     alt=""
                     width="874"
                     height="741"
@@ -165,7 +165,7 @@ export default function OurServices({ tubeArtRef, onEnquire }) {
               <div className="svc-card-top">
                 <figure className="svc-card-media" aria-hidden="true">
                   <img
-                    src="/images/services/svc-software.webp?v=4"
+                    src="/images/services/svc-software.webp?v=9"
                     alt=""
                     width="883"
                     height="894"
@@ -210,7 +210,7 @@ export default function OurServices({ tubeArtRef, onEnquire }) {
               <div className="svc-card-top">
                 <figure className="svc-card-media" aria-hidden="true">
                   <img
-                    src="/images/services/svc-automation.webp?v=3"
+                    src="/images/services/svc-automation.webp?v=9"
                     alt=""
                     width="876"
                     height="750"
@@ -250,14 +250,19 @@ export default function OurServices({ tubeArtRef, onEnquire }) {
             </div>
           </article>
           {/* Card d: AI Solutions */}
-          <article className="svc-card" id="pillar-ai">
+          <article className="svc-card svc-card--media" id="pillar-ai">
             <div>
               <div className="svc-card-top">
-                <div className="svc-card-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24">
-                    <use href="#ic-ai" />
-                  </svg>
-                </div>{" "}
+                <figure className="svc-card-media" aria-hidden="true">
+                  <img
+                    src="/images/services/svc-ai.webp?v=9"
+                    alt=""
+                    width="1121"
+                    height="958"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </figure>
                 <span className="svc-card-num" aria-hidden="true">
                   04
                 </span>
@@ -290,14 +295,19 @@ export default function OurServices({ tubeArtRef, onEnquire }) {
             </div>
           </article>
           {/* Card e: Hardware Solutions */}
-          <article className="svc-card" id="pillar-hardware">
+          <article className="svc-card svc-card--media" id="pillar-hardware">
             <div>
               <div className="svc-card-top">
-                <div className="svc-card-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24">
-                    <use href="#ic-hardware" />
-                  </svg>
-                </div>{" "}
+                <figure className="svc-card-media" aria-hidden="true">
+                  <img
+                    src="/images/services/svc-hardware.webp?v=9"
+                    alt=""
+                    width="1096"
+                    height="973"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </figure>
                 <span className="svc-card-num" aria-hidden="true">
                   05
                 </span>
@@ -330,14 +340,19 @@ export default function OurServices({ tubeArtRef, onEnquire }) {
             </div>
           </article>
           {/* Card f: Open Source Software Deployment */}
-          <article className="svc-card" id="pillar-opensource">
+          <article className="svc-card svc-card--media" id="pillar-opensource">
             <div>
               <div className="svc-card-top">
-                <div className="svc-card-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24">
-                    <use href="#ic-opensource" />
-                  </svg>
-                </div>{" "}
+                <figure className="svc-card-media" aria-hidden="true">
+                  <img
+                    src="/images/services/svc-opensource.webp?v=9"
+                    alt=""
+                    width="1125"
+                    height="972"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </figure>
                 <span className="svc-card-num" aria-hidden="true">
                   06
                 </span>
