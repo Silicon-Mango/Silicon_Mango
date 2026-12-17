@@ -46,7 +46,7 @@ export default function Values() {
             <span className="ab-value-num" aria-hidden="true">
               04
             </span>{" "}
-            <h3 className="ab-value-title">Perfection</h3>
+            <h3 className="ab-value-title">Excellence</h3>
             <p className="ab-value-copy">
               We strive for excellence in every project, ensuring that our work meets the highest
               standards of quality and precision.

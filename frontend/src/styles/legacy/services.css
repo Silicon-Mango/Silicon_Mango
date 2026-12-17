@@ -1497,10 +1497,20 @@ body.svc-page {
 .svc-mega-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 2px;
+  gap: 0;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+/* Hairline dividers between the service names: a line under each row, one down the middle */
+.svc-mega-grid li {
+  border-bottom: 1px solid var(--border);
+}
+.svc-mega-grid li:nth-child(odd) {
+  border-right: 1px solid var(--border);
+}
+.svc-mega-grid li:nth-last-child(-n + 2) {
+  border-bottom: 0;
 }
 .svc-page .svc-mega-grid a {
   display: flex;
@@ -1519,42 +1529,12 @@ body.svc-page {
   background: var(--tile);
   color: var(--ink);
 }
-/* Service icon: monochrome glyph in a small outlined tile */
-.svc-mega-ico {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 36px;
-  height: 36px;
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  background: #fff;
-  color: var(--forest-700);
-  --amber: currentColor; /* drop the two-tone accent inside the menu */
-  transition: border-color 0.2s, color 0.2s;
-}
-.svc-mega-ico svg {
-  width: 20px;
-  height: 20px;
-}
-.svc-mega-grid a:hover .svc-mega-ico,
-.svc-mega-grid a:focus-visible .svc-mega-ico {
-  border-color: var(--border-strong);
-  color: var(--forest-900);
-}
 .svc-mega-grid strong {
   display: block;
   font-size: 14.5px;
   font-weight: 600;
   letter-spacing: -0.01em;
   color: var(--ink);
-}
-.svc-mega-grid strong + span {
-  display: block;
-  margin-top: 2px;
-  font-size: 13px;
-  line-height: 1.45;
-  color: var(--muted);
 }
 .svc-page .svc-mega-all {
   display: flex;

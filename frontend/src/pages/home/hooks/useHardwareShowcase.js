@@ -3,6 +3,7 @@ import { useEffect } from "react";
 const STEP_COOLDOWN = 750; // ms: let each entry finish animating before the next
 const EXIT_HOLD = 1100; // ms: pause on the first/last entry before the page may scroll on
 const WHEEL_THRESHOLD = 40; // px of accumulated wheel delta that counts as a step
+const EXIT_GLIDE = 1200; // ms: the glide out of the section (1 s) plus a margin; input is ignored meanwhile
 const GESTURE_GAP = 180; // ms without wheel events = the next event starts a new gesture
 
 /**
@@ -36,6 +37,7 @@ export function useHardwareShowcase(frameRef, showcaseRef) {
     let lastStep = 0;
     let wheelAcc = 0;
     let lastWheelAt = 0;
+    let exitingUntil = 0; // while gliding out to the next section, ignore further scroll input
     let gestureUsed = false; // this gesture (incl. trackpad momentum) already moved an entry
 
     function setActive(index) {
@@ -101,6 +103,14 @@ export function useHardwareShowcase(frameRef, showcaseRef) {
       const canMove = dir > 0 ? current < count - 1 : current > 0;
       const now = performance.now();
 
+      // Gliding out to the neighbouring section: swallow the rest of the gesture (trackpad
+      // momentum, extra wheel ticks). Letting it through would stack a second scroll on the glide,
+      // and re-centring the section here would pull the page back against it.
+      if (now < exitingUntil) {
+        wheelAcc = 0;
+        return true;
+      }
+
       if (!canMove && lastStep && inZone(dir)) {
         // Just landed on the first/last entry: hold the page here for a beat, and make the
         // scroll that leaves the section a new gesture, so momentum from the step that
@@ -120,10 +130,10 @@ export function useHardwareShowcase(frameRef, showcaseRef) {
         if (next) {
           gestureUsed = true;
           lastStep = now;
+          exitingUntil = now + EXIT_GLIDE;
           wheelAcc = 0;
           const y = window.pageYOffset + next.getBoundingClientRect().top - headerHeight();
-          if (window.smLenis)
-            window.smLenis.scrollTo(y, { immediate: reduceMotion, duration: 1 });
+          if (window.smLenis) window.smLenis.scrollTo(y, { immediate: reduceMotion, duration: 1 });
           else window.scrollTo({ top: y, behavior: reduceMotion ? "auto" : "smooth" });
           return true;
         }

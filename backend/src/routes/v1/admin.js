@@ -4,7 +4,7 @@
  *
  * Accounts: the super admin, from ADMIN_USERNAME / ADMIN_PASSWORD_HASH, sees every menu and manages
  * the other admins (admin_users table). Each added admin sees only the menus in its permissions:
- * "enquiries", "discovery_calls".
+ * "enquiries", "discovery_calls", "logo_strip".
  *
  *                                              needs
  *   POST   /api/v1/admin/login                  -               { username, password } → 204 + cookie
@@ -18,6 +18,11 @@
  *   PATCH  /api/v1/admin/enquiries/:id          enquiries       { status?, notes? } → enquiry
  *   DELETE /api/v1/admin/enquiries/:id          enquiries       → 204
  *   GET    /api/v1/admin/discovery-calls        discovery_calls ?status=&q=&page=&pageSize= → page
+ *   GET    /api/v1/admin/logos                  logo_strip      → { items } every logo, shown or hidden
+ *   POST   /api/v1/admin/logos                  logo_strip      { name, url, image (data URL), visible? } → 201 logo
+ *   PATCH  /api/v1/admin/logos/:id              logo_strip      { name?, url?, image?, visible? } → logo
+ *   PUT    /api/v1/admin/logos/order            logo_strip      { ids } (every logo, in order) → { items }
+ *   DELETE /api/v1/admin/logos/:id              logo_strip      → 204
  *   GET    /api/v1/admin/users                  super admin     → { superAdmin: { email }, items }
  *   POST   /api/v1/admin/users                  super admin     { email, password, permissions } → 201 user
  *   PATCH  /api/v1/admin/users/:id              super admin     { email?, password?, permissions? } → user
@@ -46,6 +51,14 @@ import {
   deleteAdminUserSchema,
   updateAdminUserSchema,
 } from "../../schemas/adminUsers.js";
+import {
+  LOGO_BODY_LIMIT,
+  createOrgLogoSchema,
+  decodeImage,
+  deleteOrgLogoSchema,
+  reorderOrgLogosSchema,
+  updateOrgLogoSchema,
+} from "../../schemas/orgLogos.js";
 import { EmailTakenError } from "../../db/adminUsers.js";
 import {
   SESSION_COOKIE,
@@ -138,7 +151,7 @@ export function enquiriesCsv(enquiries) {
 
 export default async function adminRoutes(
   app,
-  { admin, enquiries, discoveryCalls, adminUsers, now },
+  { admin, enquiries, discoveryCalls, adminUsers, orgLogos, now },
 ) {
   const notConfigured = (reply) => reply.code(503).send({ error: "admin_not_configured" });
 
@@ -302,6 +315,10 @@ export default async function adminRoutes(
       );
     });
     await secured.register(async (scope) => {
+      scope.addHook("onRequest", allow("logo_strip"));
+      registerLogoRoutes(scope);
+    });
+    await secured.register(async (scope) => {
       scope.addHook("onRequest", superAdminOnly);
       registerAdminUserRoutes(scope);
     });
@@ -336,6 +353,54 @@ export default async function adminRoutes(
       const removed = await enquiries.remove(req.params.id);
       if (!removed) return reply.code(404).send({ error: "not_found" });
       req.log.info({ enquiryId: req.params.id }, "enquiry deleted");
+      return reply.code(204).send();
+    });
+  }
+
+  function registerLogoRoutes(scope) {
+    const badImage = (reply) =>
+      reply
+        .code(400)
+        .send({ error: "invalid_image", message: "Use a PNG, JPEG, WebP or GIF up to 1 MB." });
+    // Pictures travel inside the JSON body, so these routes take a bigger one than the 16 KB default.
+    const upload = (schema) => ({ schema, bodyLimit: LOGO_BODY_LIMIT });
+
+    scope.get("/admin/logos", async () => ({ items: await orgLogos.list() }));
+
+    scope.post("/admin/logos", upload(createOrgLogoSchema), async (req, reply) => {
+      const image = decodeImage(req.body.image);
+      if (!image) return badImage(reply);
+      const logo = await orgLogos.create({ ...req.body, name: req.body.name.trim(), image });
+      req.log.info({ logoId: logo.id, by: req.admin.username }, "logo added");
+      return reply.code(201).send(logo);
+    });
+
+    // Registered before /:id so "order" isn't read as an id.
+    scope.put("/admin/logos/order", { schema: reorderOrgLogosSchema }, async (req, reply) => {
+      if (!(await orgLogos.reorder(req.body.ids))) {
+        return reply.code(409).send({ error: "list_changed" });
+      }
+      req.log.info({ by: req.admin.username }, "logos reordered");
+      return { items: await orgLogos.list() };
+    });
+
+    scope.patch("/admin/logos/:id", upload(updateOrgLogoSchema), async (req, reply) => {
+      const changes = { ...req.body };
+      if (changes.name !== undefined) changes.name = changes.name.trim();
+      if (changes.image !== undefined) {
+        changes.image = decodeImage(changes.image);
+        if (!changes.image) return badImage(reply);
+      }
+      const logo = await orgLogos.update(req.params.id, changes);
+      if (!logo) return reply.code(404).send({ error: "not_found" });
+      req.log.info({ logoId: logo.id, by: req.admin.username }, "logo updated");
+      return logo;
+    });
+
+    scope.delete("/admin/logos/:id", { schema: deleteOrgLogoSchema }, async (req, reply) => {
+      if (!(await orgLogos.remove(req.params.id)))
+        return reply.code(404).send({ error: "not_found" });
+      req.log.info({ logoId: req.params.id, by: req.admin.username }, "logo deleted");
       return reply.code(204).send();
     });
   }

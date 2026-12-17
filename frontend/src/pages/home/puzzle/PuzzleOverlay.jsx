@@ -64,39 +64,108 @@ function PuzzleBackdrop({ portrait = false }) {
 
       {portrait ? (
         <>
-      {/* Top-left blue sheet with a lit edge */}
-      <ellipse cx="120" cy="160" rx="520" ry="420" fill={ref("BlueGlow")} />
-      <path d="M0 0 H720 C580 270 320 400 0 500 Z" fill={ref("BlueSheet")} />
-      <path d="M720 0 C580 270 320 400 0 500" fill="none" stroke={ref("BlueEdge")} strokeWidth="6" filter={ref("Soft")} />
-      <path d="M720 0 C580 270 320 400 0 500" fill="none" stroke={ref("BlueEdge")} strokeWidth="1.4" />
+          {/* Top-left blue sheet with a lit edge */}
+          <ellipse cx="120" cy="160" rx="520" ry="420" fill={ref("BlueGlow")} />
+          <path d="M0 0 H720 C580 270 320 400 0 500 Z" fill={ref("BlueSheet")} />
+          <path
+            d="M720 0 C580 270 320 400 0 500"
+            fill="none"
+            stroke={ref("BlueEdge")}
+            strokeWidth="6"
+            filter={ref("Soft")}
+          />
+          <path
+            d="M720 0 C580 270 320 400 0 500"
+            fill="none"
+            stroke={ref("BlueEdge")}
+            strokeWidth="1.4"
+          />
 
-      {/* Bottom-right amber sweeps */}
-      <ellipse cx="860" cy="1440" rx="420" ry="320" fill={ref("AmberGlow")} />
-      <path d="M900 1180 C780 1330 660 1470 560 1600 H900 Z" fill={ref("AmberSheet")} />
-      <path d="M900 860 C760 1080 600 1360 360 1600" fill="none" stroke={ref("AmberEdge")} strokeWidth="1.2" />
-      <path d="M900 1020 C780 1200 650 1420 460 1600" fill="none" stroke={ref("AmberEdge")} strokeWidth="1" />
-      <path d="M900 1180 C780 1330 660 1470 560 1600" fill="none" stroke={ref("AmberEdge")} strokeWidth="5" filter={ref("Soft")} />
-      <path d="M900 1180 C780 1330 660 1470 560 1600" fill="none" stroke={ref("AmberEdge")} strokeWidth="1.4" />
+          {/* Bottom-right amber sweeps */}
+          <ellipse cx="860" cy="1440" rx="420" ry="320" fill={ref("AmberGlow")} />
+          <path d="M900 1180 C780 1330 660 1470 560 1600 H900 Z" fill={ref("AmberSheet")} />
+          <path
+            d="M900 860 C760 1080 600 1360 360 1600"
+            fill="none"
+            stroke={ref("AmberEdge")}
+            strokeWidth="1.2"
+          />
+          <path
+            d="M900 1020 C780 1200 650 1420 460 1600"
+            fill="none"
+            stroke={ref("AmberEdge")}
+            strokeWidth="1"
+          />
+          <path
+            d="M900 1180 C780 1330 660 1470 560 1600"
+            fill="none"
+            stroke={ref("AmberEdge")}
+            strokeWidth="5"
+            filter={ref("Soft")}
+          />
+          <path
+            d="M900 1180 C780 1330 660 1470 560 1600"
+            fill="none"
+            stroke={ref("AmberEdge")}
+            strokeWidth="1.4"
+          />
         </>
       ) : (
         <>
-      {/* Top-left blue sheet with a lit edge */}
-      <ellipse cx="160" cy="120" rx="520" ry="320" fill={ref("BlueGlow")} />
-      <path d="M0 0 H640 C500 170 270 250 0 330 Z" fill={ref("BlueSheet")} />
-      <path d="M640 0 C500 170 270 250 0 330" fill="none" stroke={ref("BlueEdge")} strokeWidth="6" filter={ref("Soft")} />
-      <path d="M640 0 C500 170 270 250 0 330" fill="none" stroke={ref("BlueEdge")} strokeWidth="1.4" />
+          {/* Top-left blue sheet with a lit edge */}
+          <ellipse cx="160" cy="120" rx="520" ry="320" fill={ref("BlueGlow")} />
+          <path d="M0 0 H640 C500 170 270 250 0 330 Z" fill={ref("BlueSheet")} />
+          <path
+            d="M640 0 C500 170 270 250 0 330"
+            fill="none"
+            stroke={ref("BlueEdge")}
+            strokeWidth="6"
+            filter={ref("Soft")}
+          />
+          <path
+            d="M640 0 C500 170 270 250 0 330"
+            fill="none"
+            stroke={ref("BlueEdge")}
+            strokeWidth="1.4"
+          />
 
-      {/* Bottom-left blue sweep */}
-      <path d="M0 668 C220 640 400 720 520 900 H0 Z" fill="#0f2a52" fillOpacity="0.35" />
-      <path d="M0 668 C220 640 400 720 520 900" fill="none" stroke={ref("BlueLow")} strokeWidth="1.2" />
+          {/* Bottom-left blue sweep */}
+          <path d="M0 668 C220 640 400 720 520 900 H0 Z" fill="#0f2a52" fillOpacity="0.35" />
+          <path
+            d="M0 668 C220 640 400 720 520 900"
+            fill="none"
+            stroke={ref("BlueLow")}
+            strokeWidth="1.2"
+          />
 
-      {/* Bottom-right amber sweeps */}
-      <ellipse cx="1560" cy="800" rx="420" ry="260" fill={ref("AmberGlow")} />
-      <path d="M1600 560 C1430 680 1270 800 1080 900 H1600 Z" fill={ref("AmberSheet")} />
-      <path d="M1600 300 C1440 470 1290 720 960 900" fill="none" stroke={ref("AmberEdge")} strokeWidth="1.2" />
-      <path d="M1600 420 C1460 560 1320 760 1060 900" fill="none" stroke={ref("AmberEdge")} strokeWidth="1" />
-      <path d="M1600 560 C1430 680 1270 800 1080 900" fill="none" stroke={ref("AmberEdge")} strokeWidth="5" filter={ref("Soft")} />
-      <path d="M1600 560 C1430 680 1270 800 1080 900" fill="none" stroke={ref("AmberEdge")} strokeWidth="1.4" />
+          {/* Bottom-right amber sweeps */}
+          <ellipse cx="1560" cy="800" rx="420" ry="260" fill={ref("AmberGlow")} />
+          <path d="M1600 560 C1430 680 1270 800 1080 900 H1600 Z" fill={ref("AmberSheet")} />
+          <path
+            d="M1600 300 C1440 470 1290 720 960 900"
+            fill="none"
+            stroke={ref("AmberEdge")}
+            strokeWidth="1.2"
+          />
+          <path
+            d="M1600 420 C1460 560 1320 760 1060 900"
+            fill="none"
+            stroke={ref("AmberEdge")}
+            strokeWidth="1"
+          />
+          <path
+            d="M1600 560 C1430 680 1270 800 1080 900"
+            fill="none"
+            stroke={ref("AmberEdge")}
+            strokeWidth="5"
+            filter={ref("Soft")}
+          />
+          <path
+            d="M1600 560 C1430 680 1270 800 1080 900"
+            fill="none"
+            stroke={ref("AmberEdge")}
+            strokeWidth="1.4"
+          />
         </>
       )}
     </svg>
@@ -251,11 +320,7 @@ export default function PuzzleOverlay({
             </text>
           </g>
           {/* Hint arrow: curves up from beside the piece to the empty corner */}
-          <g
-            className="prompt-arrow"
-            style={moved ? hiddenStyle : undefined}
-            pointerEvents="none"
-          >
+          <g className="prompt-arrow" style={moved ? hiddenStyle : undefined} pointerEvents="none">
             <path
               className="arrow-body"
               pathLength="1"
@@ -266,7 +331,14 @@ export default function PuzzleOverlay({
           {/* Light sweep across the completed board (plays on unlock) */}
           <g className="board-sweep" clipPath="url(#pcBoardClip)" pointerEvents="none">
             <g transform="skewX(-18)">
-              <rect className="board-sweep-band" x="-260" y="-40" width="220" height="640" fill="url(#pcSweep)" />
+              <rect
+                className="board-sweep-band"
+                x="-260"
+                y="-40"
+                width="220"
+                height="640"
+                fill="url(#pcSweep)"
+              />
             </g>
           </g>
           {/* Top-Level Unobstructed Yellow Energy Plasma Conduits Layer */}

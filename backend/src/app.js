@@ -20,10 +20,12 @@ import { createAdminUserRepo } from "./db/adminUsers.js";
 import { createDiscoveryCallRepo } from "./db/discoveryCalls.js";
 import { createEmailCodeRepo } from "./db/emailCodes.js";
 import { createEnquiryRepo } from "./db/enquiries.js";
+import { createOrgLogoRepo } from "./db/orgLogos.js";
 import adminRoutes from "./routes/v1/admin.js";
 import discoveryCallRoutes from "./routes/v1/discoveryCalls.js";
 import enquiryRoutes from "./routes/v1/enquiries.js";
 import healthRoutes from "./routes/v1/health.js";
+import orgLogoRoutes from "./routes/v1/orgLogos.js";
 
 export async function buildApp({
   pool,
@@ -67,6 +69,7 @@ export async function buildApp({
 
   const repo = createDiscoveryCallRepo(pool);
   const enquiries = createEnquiryRepo(pool);
+  const orgLogos = createOrgLogoRepo(pool);
   if (typeof calendar === "function") calendar = calendar(app.log);
   if (typeof mailer === "function") mailer = mailer(app.log);
   await app.register(
@@ -82,11 +85,13 @@ export async function buildApp({
         busyCacheMs,
       });
       await v1.register(enquiryRoutes, { enquiries });
+      await v1.register(orgLogoRoutes, { orgLogos });
       await v1.register(adminRoutes, {
         admin,
         enquiries,
         discoveryCalls: repo,
         adminUsers: createAdminUserRepo(pool),
+        orgLogos,
         now,
       });
     },

@@ -51,6 +51,14 @@ export const adminApi = {
 
   discoveryCalls: (params, signal) => call(`/discovery-calls${query(params)}`, { signal }),
 
+  /** The logo strip: every logo, shown or hidden, in display order. */
+  logos: (_params, signal) => call("/logos", { signal }),
+  createLogo: (body) => call("/logos", { method: "POST", body }),
+  updateLogo: (id, patch) =>
+    call(`/logos/${encodeURIComponent(id)}`, { method: "PATCH", body: patch }),
+  reorderLogos: (ids) => call("/logos/order", { method: "PUT", body: { ids } }),
+  deleteLogo: (id) => call(`/logos/${encodeURIComponent(id)}`, { method: "DELETE" }),
+
   /** Super admin only: the other admin accounts. */
   adminUsers: (_params, signal) => call("/users", { signal }),
   createAdminUser: (body) => call("/users", { method: "POST", body }),

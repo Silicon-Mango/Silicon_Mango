@@ -4,7 +4,7 @@
  * frontend's list in pages/admin/format.js.
  */
 
-export const PERMISSIONS = ["enquiries", "discovery_calls"];
+export const PERMISSIONS = ["enquiries", "discovery_calls", "logo_strip"];
 export const PASSWORD_MIN_LENGTH = 12;
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

@@ -31,17 +31,34 @@
   text-wrap: balance;
 }
 
+/* One scrolling row: two identical lists side by side, the track shifts by one list width */
+.org-marquee {
+  display: flex;
+  width: 100%;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
 .org-logos-list {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 32px 28px;
+  flex: 0 0 auto;
+  min-width: 100%;
+  align-items: flex-start;
+  justify-content: space-around;
+  gap: 56px;
+  padding: 0 28px;
   margin: 0;
-  padding: 0;
   list-style: none;
+  animation: org-scroll 40s linear infinite;
+}
+@keyframes org-scroll {
+  to {
+    transform: translateX(-100%);
+  }
 }
 
 .org-logos-list li {
+  flex: 0 0 auto;
   width: 140px;
 }
 
@@ -96,7 +113,6 @@
   border-radius: 6px;
 }
 
-/* Phones: two even columns */
 @media (max-width: 575.98px) {
   .org-logos {
     padding: 48px 0 56px;
@@ -105,22 +121,30 @@
     margin-bottom: 32px;
   }
   .org-logos-list {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 32px 16px;
+    gap: 36px;
   }
-  .org-logos-list li {
-    width: auto;
+  .org-logos-list li,
+  .org-logo {
+    width: 120px;
   }
   .org-logo {
-    width: 100%;
-    max-width: 140px;
     height: 56px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .org-logos-list {
+    animation: none;
+  }
+  .org-marquee {
+    overflow-x: auto;
+  }
   .org-logo img {
     transition: none;
   }
+}
+
+/* Reserve the strip's height while the logos load, so the page below doesn't jump */
+.org-marquee[aria-busy="true"] {
+  min-height: 104px;
 }

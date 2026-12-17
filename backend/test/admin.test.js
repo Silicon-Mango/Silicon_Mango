@@ -221,7 +221,7 @@ describe("enquiries + admin API", { skip: !DATABASE_URL && "TEST_DATABASE_URL no
       assert.deepEqual(me.json(), {
         username: "admin",
         superAdmin: true,
-        permissions: ["enquiries", "discovery_calls"],
+        permissions: ["enquiries", "discovery_calls", "logo_strip"],
         mustChangePassword: false,
       });
       assert.equal(me.headers["cache-control"], "no-store");

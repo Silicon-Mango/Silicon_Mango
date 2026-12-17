@@ -16,7 +16,7 @@ export default function Philosophy() {
               unlock that potential and achieve long-term success.
             </p>
             <p>
-              Guided by our values of transparency, progressiveness, perfection, proactiveness, and
+              Guided by our values of transparency, progressiveness, excellence, proactiveness, and
               efficiency, we approach each project with a focus on excellence and integrity. We are
               dedicated to fostering open communication, embracing innovation, and anticipating
               challenges, all while optimising resources to deliver exceptional results. Our

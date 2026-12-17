@@ -183,85 +183,37 @@ export default function SiteHeader({ darkTop = false, enquireHref = "/contact" }
                   <li>
                     <a href="/services/website-development.html">
                       {" "}
-                      <span className="svc-mega-ico" aria-hidden="true">
-                        <svg viewBox="0 0 24 24">
-                          <use href="#ic-website" />
-                        </svg>
-                      </span>{" "}
-                      <span>
-                        <strong>Website Development</strong>
-                        <span>Donor-ready sites with 80G pages and online giving</span>
-                      </span>{" "}
+                      <strong>Website Development</strong>
                     </a>
                   </li>
                   <li>
                     <a href="/services/software-development.html">
                       {" "}
-                      <span className="svc-mega-ico" aria-hidden="true">
-                        <svg viewBox="0 0 24 24">
-                          <use href="#ic-software" />
-                        </svg>
-                      </span>{" "}
-                      <span>
-                        <strong>Software Development</strong>
-                        <span>Custom portals and MIS built around your programs</span>
-                      </span>{" "}
+                      <strong>Software Development</strong>
                     </a>
                   </li>
                   <li>
                     <a href="/services/workflow-automation.html">
                       {" "}
-                      <span className="svc-mega-ico" aria-hidden="true">
-                        <svg viewBox="0 0 24 24">
-                          <use href="#ic-automation" />
-                        </svg>
-                      </span>{" "}
-                      <span>
-                        <strong>Workflow Automation</strong>
-                        <span>Receipts, reports and admin that run themselves</span>
-                      </span>{" "}
+                      <strong>Workflow Automation</strong>
                     </a>
                   </li>
                   <li>
                     <a href="/services/ai-solutions.html">
                       {" "}
-                      <span className="svc-mega-ico" aria-hidden="true">
-                        <svg viewBox="0 0 24 24">
-                          <use href="#ic-ai" />
-                        </svg>
-                      </span>{" "}
-                      <span>
-                        <strong>AI Solutions</strong>
-                        <span>Private AI that works on your own data</span>
-                      </span>{" "}
+                      <strong>AI Solutions</strong>
                     </a>
                   </li>
                   <li>
                     <a href="/services/hardware-solutions.html">
                       {" "}
-                      <span className="svc-mega-ico" aria-hidden="true">
-                        <svg viewBox="0 0 24 24">
-                          <use href="#ic-hardware" />
-                        </svg>
-                      </span>{" "}
-                      <span>
-                        <strong>Hardware Solutions</strong>
-                        <span>On-premise servers and office infrastructure</span>
-                      </span>{" "}
+                      <strong>Hardware Solutions</strong>
                     </a>
                   </li>
                   <li>
                     <a href="/services/open-source-deployment.html">
                       {" "}
-                      <span className="svc-mega-ico" aria-hidden="true">
-                        <svg viewBox="0 0 24 24">
-                          <use href="#ic-opensource" />
-                        </svg>
-                      </span>{" "}
-                      <span>
-                        <strong>Open Source Deployment</strong>
-                        <span>Enterprise tools without licence fees</span>
-                      </span>{" "}
+                      <strong>Open Source Deployment</strong>
                     </a>
                   </li>
                 </ul>{" "}

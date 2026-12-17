@@ -399,8 +399,13 @@ is set on the server, and the super admin adds the other admins from the panel.
   current filter as CSV (opens in Excel; times in IST). Click a row for the full enquiry, quick
   Email / Call / WhatsApp buttons, the status and internal notes, and delete (for spam).
 - **Discovery calls**: bookings with slot (IST), contact, status and the Meet link (read-only).
+- **Logo strip**: the "Organizations That Trust Us" logos on the home, services and about pages.
+  Add a logo (name, website, picture: PNG, JPEG, WebP or GIF up to 1 MB, stored in the database),
+  edit or replace it, hide or show it, move it earlier or later, or remove it. Changes are live on
+  the next page load; with no visible logos the strip is hidden. Run `npm run migrate` in backend/
+  to create the table (it starts with the current logos).
 - **Admins** (super admin only): add an admin with an email and password, tick the menus they may
-  open (Enquiries, Discovery calls), change their email, password or menus later, or remove them.
+  open (Enquiries, Discovery calls, Logo strip), change their email, password or menus later, or remove them.
   An admin sees only their menus, and the API refuses the rest (403). Menu changes apply on the
   admin's next request; a new email or password, or removal, signs them out at once. Passwords are
   stored as scrypt hashes in the `admin_users` table (at least 12 characters; the panel can
@@ -465,6 +470,12 @@ test.
 | `PATCH /api/v1/admin/enquiries/:id` | `{ status?, notes? }`; status is `new`, `contacted` or `closed` |
 | `DELETE /api/v1/admin/enquiries/:id` | Deletes one enquiry |
 | `GET /api/v1/admin/discovery-calls?status=&q=&page=&pageSize=` | Bookings, latest slot first |
+| `GET /api/v1/org-logos` | Public: `{ items: [{ id, name, url, image }] }`, the visible logos in order (`/org-logos/:id/image` serves an uploaded picture) |
+| `GET /api/v1/admin/logos` | Logo strip menu: every logo, shown or hidden |
+| `POST /api/v1/admin/logos` | `{ name, url, image (data URL), visible? }` → 201; 400 `invalid_image` |
+| `PATCH /api/v1/admin/logos/:id` | `{ name?, url?, image?, visible? }` |
+| `PUT /api/v1/admin/logos/order` | `{ ids }` (every logo, in the new order); 409 `list_changed` |
+| `DELETE /api/v1/admin/logos/:id` | Removes a logo |
 | `GET /api/v1/admin/users` | Super admin: `{ superAdmin: { email }, items }`, the added admins |
 | `POST /api/v1/admin/users` | Super admin: `{ email, password, permissions }` → 201; 409 `email_taken` |
 | `PATCH /api/v1/admin/users/:id` | Super admin: `{ email?, password?, permissions? }` |

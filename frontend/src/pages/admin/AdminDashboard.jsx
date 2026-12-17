@@ -8,6 +8,7 @@ import ChangePasswordDialog from "./ChangePasswordDialog";
 import AdminsView from "./AdminsView";
 import DiscoveryCallsView from "./DiscoveryCallsView";
 import EnquiriesView from "./EnquiriesView";
+import LogoStripView from "./LogoStripView";
 import { Icon } from "./ui";
 
 const TABS = [
@@ -24,6 +25,13 @@ const TABS = [
     icon: "calendar",
     allowed: (me) => me.permissions.includes("discovery_calls"),
     View: DiscoveryCallsView,
+  },
+  {
+    id: "logos",
+    label: "Logo strip",
+    icon: "image",
+    allowed: (me) => me.permissions.includes("logo_strip"),
+    View: LogoStripView,
   },
   {
     id: "admins",

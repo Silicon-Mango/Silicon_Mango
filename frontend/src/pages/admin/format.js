@@ -60,6 +60,11 @@ export const PERMISSIONS = [
     hint: "View, update, delete and export enquiries",
   },
   { value: "discovery_calls", label: "Discovery calls", hint: "View discovery call bookings" },
+  {
+    value: "logo_strip",
+    label: "Logo strip",
+    hint: "Add, edit, reorder and remove the logos on the site’s “Organizations That Trust Us” strip",
+  },
 ];
 export const PERMISSION_LABELS = Object.fromEntries(PERMISSIONS.map((p) => [p.value, p.label]));
 
