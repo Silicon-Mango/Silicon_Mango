@@ -3264,7 +3264,7 @@ body.puzzle-active {
 }
 
 #puzzleOverlay .logo-h {
-  height: 52px;
+  height: 68px;
   width: auto;
   display: block;
 }
@@ -3663,7 +3663,7 @@ body.puzzle-active {
 @media (max-width: 640px) {
   #puzzleOverlay { padding: 10px 12px 12px; }
   #puzzleOverlay .puzzle-skip-btn { top: 12px; right: 12px; font-size: 11px; padding: 4px 10px; }
-  #puzzleOverlay .logo-h { height: 40px; }
+  #puzzleOverlay .logo-h { height: 52px; }
   #puzzleOverlay .head-text { font-size: 18px; }
   #puzzleOverlay .brand-tagline { font-size: 9px; }
   #puzzleOverlay .header-wrap { margin-top: 2px; }
@@ -3676,7 +3676,7 @@ body.puzzle-active {
 @media (max-height: 740px) {
   #puzzleOverlay { padding: 8px 16px 10px; }
   #puzzleOverlay .puzzle-skip-btn { top: 10px; right: 14px; font-size: 11px; padding: 4px 10px; }
-  #puzzleOverlay .logo-h { height: 42px; }
+  #puzzleOverlay .logo-h { height: 54px; }
   #puzzleOverlay .head-text { font-size: 19px; }
   #puzzleOverlay .brand-tagline { font-size: 9.5px; }
   #puzzleOverlay .header-wrap { margin-top: -10px; }

@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 
 const STEP_COOLDOWN = 750; // ms: let each entry finish animating before the next
+const EXIT_HOLD = 1100; // ms: pause on the first/last entry before the page may scroll on
 const WHEEL_THRESHOLD = 40; // px of accumulated wheel delta that counts as a step
 const GESTURE_GAP = 180; // ms without wheel events = the next event starts a new gesture
 
@@ -98,12 +99,42 @@ export function useHardwareShowcase(frameRef, showcaseRef) {
     function handleStep(dir, delta, freshGesture) {
       if (!desktop.matches || !dir) return false;
       const canMove = dir > 0 ? current < count - 1 : current > 0;
+      const now = performance.now();
+
+      if (!canMove && lastStep && inZone(dir)) {
+        // Just landed on the first/last entry: hold the page here for a beat, and make the
+        // scroll that leaves the section a new gesture, so momentum from the step that
+        // revealed this entry does not carry straight on to the next section.
+        if (now - lastStep < EXIT_HOLD) {
+          wheelAcc = 0;
+          // Keep the section settled in the middle while it holds.
+          if (Math.abs(offsetFromCentre()) > 6 && now - lastStep > 400) centreSection(true);
+          return true;
+        }
+        if (delta !== null) {
+          wheelAcc += delta;
+          if (Math.abs(wheelAcc) < WHEEL_THRESHOLD) return true;
+        }
+        // New scroll after the pause: glide to the neighbouring section in one clean move.
+        const next = dir > 0 ? frame.nextElementSibling : frame.previousElementSibling;
+        if (next) {
+          gestureUsed = true;
+          lastStep = now;
+          wheelAcc = 0;
+          const y = window.pageYOffset + next.getBoundingClientRect().top - headerHeight();
+          if (window.smLenis)
+            window.smLenis.scrollTo(y, { immediate: reduceMotion, duration: 1 });
+          else window.scrollTo({ top: y, behavior: reduceMotion ? "auto" : "smooth" });
+          return true;
+        }
+        gestureUsed = false;
+      }
+
       if (!canMove || !inZone(dir)) {
         wheelAcc = 0;
         return false;
       }
 
-      const now = performance.now();
       if (freshGesture) gestureUsed = false;
 
       // Hold while the section settles or the previous entry animates.
