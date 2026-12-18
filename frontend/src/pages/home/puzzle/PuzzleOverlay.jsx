@@ -252,14 +252,15 @@ export default function PuzzleOverlay({
           <defs>
             {/* Glass tile surface: lighter at the top, fading down */}
             <linearGradient id="pcGlass" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#ffffff" stopOpacity="0.23" />
-              <stop offset="100%" stopColor="#ffffff" stopOpacity="0.11" />
+              <stop offset="0%" stopColor="#1c3aa6" />
+              <stop offset="45%" stopColor="#11257a" />
+              <stop offset="100%" stopColor="#0a1650" />
             </linearGradient>
             {/* Edge highlight: light catches the top-left rim, fades toward bottom-right */}
             <linearGradient id="pcEdge" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#c7d8ff" stopOpacity="0.72" />
-              <stop offset="55%" stopColor="#a9c1f5" stopOpacity="0.38" />
-              <stop offset="100%" stopColor="#a9c1f5" stopOpacity="0.24" />
+              <stop offset="0%" stopColor="#dbe6ff" />
+              <stop offset="55%" stopColor="#9db8ff" stopOpacity="0.85" />
+              <stop offset="100%" stopColor="#7f9ff0" stopOpacity="0.7" />
             </linearGradient>
             {/* Soft amber band for the light sweep that plays as the website opens */}
             <linearGradient id="pcSweep" x1="0" y1="0" x2="1" y2="0">
@@ -304,15 +305,14 @@ export default function PuzzleOverlay({
             ref={draggerRef}
           >
             <path className="fill" id="draggerFill" d={DRAGGER_PATH} />
-            <circle className="logo-chip" cx="90" cy="64" r="31" />
             {/* Official Silicon Mango Logo inside the Puzzle Piece */}
             <image
               className="sm-logo-img"
               href="/images/logo 1.png"
-              x="66"
-              y="40"
-              width="48"
-              height="48"
+              x="56"
+              y="28"
+              width="68"
+              height="68"
               preserveAspectRatio="xMidYMid meet"
             />
             <text className="label" x="90" y="116">

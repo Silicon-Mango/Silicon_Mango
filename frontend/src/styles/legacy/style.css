@@ -3566,14 +3566,14 @@ body.puzzle-revealing .home-hero-bg .hero-cta-actions { animation-delay: 1.26s; 
 #puzzleOverlay .pc .fill {
   fill: url(#pcGlass);
   stroke: url(#pcEdge);
-  stroke-width: 1.2;
+  stroke-width: 1.4;
   transition: fill 0.7s ease, stroke 0.7s ease, filter 0.7s ease;
 }
 
 /* Round chip behind each department icon */
 #puzzleOverlay .pc .icon-chip {
-  fill: rgba(255, 255, 255, 0.1);
-  stroke: rgba(255, 255, 255, 0.3);
+  fill: rgba(255, 255, 255, 0.14);
+  stroke: rgba(255, 255, 255, 0.45);
   stroke-width: 1;
   pointer-events: none;
   transition: fill 0.7s ease, stroke 0.7s ease;
@@ -3588,7 +3588,7 @@ body.puzzle-revealing .home-hero-bg .hero-cta-actions { animation-delay: 1.26s; 
   color: #ffffff;
   stroke: currentColor;
   fill: none;
-  stroke-width: 1.6;
+  stroke-width: 1.9;
   stroke-linecap: round;
   stroke-linejoin: round;
   pointer-events: none;
@@ -3603,7 +3603,7 @@ body.puzzle-revealing .home-hero-bg .hero-cta-actions { animation-delay: 1.26s; 
 #puzzleOverlay .pc .label {
   fill: #ffffff;
   font-size: 15px;
-  font-weight: 500;
+  font-weight: 600;
   text-anchor: middle;
   dominant-baseline: central;
   pointer-events: none;
@@ -3671,13 +3671,6 @@ body.puzzle-revealing .home-hero-bg .hero-cta-actions { animation-delay: 1.26s; 
   filter: drop-shadow(0 0 12px rgba(245, 158, 11, 0.45));
 }
 
-#puzzleOverlay .dragger .logo-chip {
-  fill: rgba(245, 158, 11, 0.1);
-  stroke: rgba(245, 158, 11, 0.4);
-  stroke-width: 1;
-  pointer-events: none;
-}
-
 #puzzleOverlay .dragger .sm-logo-img {
   pointer-events: none;
   filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.45));
@@ -3705,34 +3698,28 @@ body.puzzle-revealing .home-hero-bg .hero-cta-actions { animation-delay: 1.26s; 
 #puzzleOverlay .board-halo {
   fill: none;
   stroke: #f59e0b;
-  stroke-width: 14;
+  stroke-width: 10;
   opacity: 0;
-  filter: blur(14px);
+  filter: blur(18px);
   pointer-events: none;
   transition: opacity 1.4s ease 0.5s;
 }
 
 #puzzleOverlay .board-edge {
   fill: none;
-  stroke: #fde68a;
-  stroke-width: 1.5;
+  stroke: #f5c451;
+  stroke-width: 1.25;
   opacity: 0;
   pointer-events: none;
   transition: opacity 1s ease 0.6s;
 }
 
 #puzzleOverlay .svg-wrap.energized .board-halo {
-  opacity: 0.85;
-  animation: puzzleHaloBreathe 3s ease-in-out 2s infinite;
+  opacity: 0.28;
 }
 
 #puzzleOverlay .svg-wrap.energized .board-edge {
-  opacity: 0.9;
-}
-
-@keyframes puzzleHaloBreathe {
-  0%, 100% { opacity: 0.85; }
-  50%      { opacity: 0.5; }
+  opacity: 0.85;
 }
 
 #puzzleOverlay .svg-wrap.energized .pc .fill {
@@ -3753,7 +3740,7 @@ body.puzzle-revealing .home-hero-bg .hero-cta-actions { animation-delay: 1.26s; 
   animation-delay: 0ms;
 }
 #puzzleOverlay .svg-wrap.energized .dragger .sm-logo-img {
-  filter: drop-shadow(0 0 14px rgba(254, 240, 138, 0.85));
+  filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.4));
 }
 #puzzleOverlay .svg-wrap.energized .dragger .label {
   animation: puzzleLabelCharge 1.5s ease forwards;
@@ -3761,46 +3748,43 @@ body.puzzle-revealing .home-hero-bg .hero-cta-actions { animation-delay: 1.26s; 
 }
 
 @keyframes puzzleFillCharge {
-  0%   { fill: rgba(255, 255, 255, 0.17); stroke: rgba(180, 200, 245, 0.45); filter: none; }
-  32%  { fill: rgba(245, 158, 11, 0.35); stroke: #fef08a; filter: drop-shadow(0 0 22px #fbbf24); }
-  68%  { fill: rgba(245, 158, 11, 0.16); stroke: #fbbf24; filter: drop-shadow(0 0 14px rgba(251, 191, 36, 0.8)); }
-  100% { fill: rgba(245, 158, 11, 0.12); stroke: #fbbf24; stroke-width: 1.6; filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.85)) drop-shadow(0 0 16px rgba(245, 158, 11, 0.5)); }
+  0%   { stroke: #dbe6ff; filter: none; }
+  40%  { stroke: #fde68a; filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.45)); }
+  100% { stroke: #f5c451; stroke-width: 1.4; filter: drop-shadow(0 0 3px rgba(251, 191, 36, 0.3)); }
 }
 
+
 @keyframes puzzleIconCharge {
-  0%   { color: #ffffff; filter: none; }
-  32%  { color: #ffffff; filter: drop-shadow(0 0 12px #fef08a); }
-  100% { color: #ffffff; filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.65)); }
+  0%, 100% { color: #ffffff; filter: none; }
 }
 
 @keyframes puzzleLabelCharge {
-  0%   { fill: #ffffff; }
-  32%  { fill: #ffffff; filter: drop-shadow(0 0 10px rgba(254, 240, 138, 0.7)); }
-  100% { fill: #ffffff; filter: none; }
+  0%, 100% { fill: #ffffff; filter: none; }
 }
 
 /* Yellow Energy Plasma Streams Along Jigsaw Contours */
 #puzzleOverlay .plasma-unit .plasma-glow {
   fill: none;
   stroke: #f59e0b;
-  stroke-width: 7;
+  stroke-width: 4;
   stroke-linecap: round;
   stroke-dasharray: 120 820;
   stroke-dashoffset: 900;
   opacity: 0;
   filter: blur(4px);
+  display: none;
   pointer-events: none;
 }
 
 #puzzleOverlay .plasma-unit .trail {
   fill: none;
   stroke: #fef08a;
-  stroke-width: 2.8;
+  stroke-width: 1.6;
   stroke-linecap: round;
   stroke-dasharray: 95 820;
   stroke-dashoffset: 900;
   opacity: 0;
-  filter: drop-shadow(0 0 8px #fbbf24) drop-shadow(0 0 16px #f59e0b);
+  filter: drop-shadow(0 0 3px rgba(251, 191, 36, 0.6));
   pointer-events: none;
 }
 
@@ -3824,21 +3808,12 @@ body.puzzle-revealing .home-hero-bg .hero-cta-actions { animation-delay: 1.26s; 
   animation: puzzleTrailRun 1.45s ease-out forwards;
   animation-delay: calc(var(--delay, 0ms) + 50ms);
 }
-#puzzleOverlay .svg-wrap.energized .plasma-unit .plasma-sustained {
-  animation: puzzleSustainedFlow 4s linear infinite;
-  animation-delay: calc(var(--delay, 0ms) + 1050ms);
-}
 
 @keyframes puzzleTrailRun {
   0%   { opacity: 0; stroke-dashoffset: 900; }
-  14%  { opacity: 1; }
-  84%  { opacity: 1; }
+  14%  { opacity: 0.8; }
+  84%  { opacity: 0.8; }
   100% { opacity: 0; stroke-dashoffset: 40; }
-}
-
-@keyframes puzzleSustainedFlow {
-  0%   { opacity: 0.85; stroke-dashoffset: 800; }
-  100% { opacity: 0.85; stroke-dashoffset: 0; }
 }
 
 /* Footer Prompt & Status */
